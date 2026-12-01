@@ -2,8 +2,8 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HF_HOME=/tmp/hf_cache \
-    TORCH_HOME=/tmp/torch_cache \
+    HF_HOME=/app/.cache/hf \
+    TORCH_HOME=/app/.cache/torch \
     MPLCONFIGDIR=/tmp/mpl_cache \
     STREAMLIT_SERVER_HEADLESS=true \
     STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
@@ -17,9 +17,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+RUN mkdir -p /app/.cache/hf /app/.cache/torch /tmp/mpl_cache && \
+    python -c "import timm; timm.create_model('vit_base_patch16_224.augreg_in21k_ft_in1k', pretrained=True, num_classes=0)"
+
 COPY . .
 
-RUN mkdir -p /app/models /tmp/hf_cache /tmp/torch_cache /tmp/mpl_cache && chmod -R 777 /app/models /tmp
+RUN mkdir -p /app/models /tmp/mpl_cache && chmod -R 777 /app/models /app/.cache /tmp
 
 EXPOSE 7860
 
