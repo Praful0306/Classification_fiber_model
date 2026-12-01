@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import os
 import time
 from pathlib import Path
@@ -117,7 +118,13 @@ class FiberPredictor:
                     except (OSError, ValueError, RuntimeError):
                         pass
             if ckpt_path.exists():
-                model, ckpt = load_saved_classifier(ckpt_path, device=self.device)
+                try:
+                    model, ckpt = load_saved_classifier(ckpt_path, device=self.device)
+                except (MemoryError, OSError, RuntimeError):
+                    if key == "primary":
+                        gc.collect()
+                        continue
+                    raise
                 self.models[key] = model
                 pp = self.preprocess_config.get(key) or ckpt.get("preprocess")
                 self.transforms[key] = build_eval_transform(
@@ -125,6 +132,7 @@ class FiberPredictor:
                     std=pp["std"],
                     image_size=int(pp.get("image_size", DEFAULT_IMAGE_SIZE)),
                 )
+                gc.collect()
 
         if not self.models:
             raise FileNotFoundError(f"No trained model checkpoints found in {self.models_dir}")
@@ -164,6 +172,8 @@ class FiberPredictor:
         return_explain: bool = False,
     ) -> dict[str, Any]:
         """Predict 4-class fiber type, Wool vs Not-Wool probability, and optional Grad-CAM."""
+        if model_key == "primary" and "primary" not in self.models and "backup" in self.models:
+            model_key = "backup"
         if model_key not in self.models:
             raise KeyError(f"Model '{model_key}' is not loaded. Available: {list(self.models)}")
         thresh = self.confidence_threshold if threshold is None else float(threshold)
