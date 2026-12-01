@@ -1,0 +1,22 @@
+{
+  "key": "mobilenetv3_large_100",
+  "display_name": "MobileNetV3-Large",
+  "timm_name": "mobilenetv3_large_100",
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "input_size": [
+    3,
+    224,
+    224
+  ],
+  "num_features": 960,
+  "extraction_seconds": 27.78
+}

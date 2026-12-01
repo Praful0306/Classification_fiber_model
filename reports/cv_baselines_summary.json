@@ -1,0 +1,3387 @@
+{
+  "seed": 42,
+  "classes": [
+    "cotton",
+    "jute",
+    "synthetic",
+    "wool"
+  ],
+  "backbone_metadata": {
+    "mobilenetv3_large_100": {
+      "key": "mobilenetv3_large_100",
+      "display_name": "MobileNetV3-Large",
+      "timm_name": "mobilenetv3_large_100",
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "input_size": [
+        3,
+        224,
+        224
+      ],
+      "num_features": 960,
+      "extraction_seconds": 27.78
+    },
+    "efficientnet_b0": {
+      "key": "efficientnet_b0",
+      "display_name": "EfficientNet-B0",
+      "timm_name": "efficientnet_b0",
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "input_size": [
+        3,
+        224,
+        224
+      ],
+      "num_features": 1280,
+      "extraction_seconds": 42.75
+    },
+    "convnext_tiny": {
+      "key": "convnext_tiny",
+      "display_name": "ConvNeXt-Tiny",
+      "timm_name": "convnext_tiny.fb_in22k",
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "input_size": [
+        3,
+        224,
+        224
+      ],
+      "num_features": 768,
+      "extraction_seconds": 93.31
+    },
+    "vit_small_patch16_224": {
+      "key": "vit_small_patch16_224",
+      "display_name": "ViT-S/16",
+      "timm_name": "vit_small_patch16_224.augreg_in21k_ft_in1k",
+      "mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "std": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "input_size": [
+        3,
+        224,
+        224
+      ],
+      "num_features": 384,
+      "extraction_seconds": 83.65
+    },
+    "vit_base_patch16_224": {
+      "key": "vit_base_patch16_224",
+      "display_name": "ViT-B/16",
+      "timm_name": "vit_base_patch16_224.augreg_in21k_ft_in1k",
+      "mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "std": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "input_size": [
+        3,
+        224,
+        224
+      ],
+      "num_features": 768,
+      "extraction_seconds": 256.98
+    }
+  },
+  "models": [
+    {
+      "model_id": "handcrafted_random_forest",
+      "model_family": "Handcrafted + RandomForest",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.7631828228607515,
+        "macro_precision": 0.8167617711782125,
+        "weighted_precision": 0.76425341302868,
+        "macro_recall": 0.7995761891059063,
+        "weighted_recall": 0.7631828228607515,
+        "macro_f1": 0.8077554190755285,
+        "weighted_f1": 0.7635814484241126,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8167617711782125,
+        "present_macro_recall": 0.7995761891059063,
+        "present_macro_f1": 0.8077554190755285,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7527975584944049,
+            "recall": 0.73558648111332,
+            "f1": 0.7440925087983912,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9259259259259259,
+            "f1": 0.9615384615384616,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.7146714671467147,
+            "recall": 0.7338262476894639,
+            "f1": 0.7241222070223439,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.79957805907173,
+            "recall": 0.8029661016949152,
+            "f1": 0.8012684989429175,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            740,
+            0,
+            190,
+            76
+          ],
+          [
+            0,
+            125,
+            1,
+            9
+          ],
+          [
+            183,
+            0,
+            794,
+            105
+          ],
+          [
+            60,
+            0,
+            126,
+            758
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.7555205047318612,
+          "macro_precision": 0.8149499003620646,
+          "macro_recall": 0.8082685650090562,
+          "macro_f1": 0.8103693790484625
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.7933753943217665,
+          "macro_precision": 0.8389745358969732,
+          "macro_recall": 0.8403399863795904,
+          "macro_f1": 0.8386815182353738
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.7488151658767772,
+          "macro_precision": 0.8071982403949618,
+          "macro_recall": 0.7311011188298141,
+          "macro_f1": 0.7606685916086876
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.7519747235387045,
+          "macro_precision": 0.8051600648551221,
+          "macro_recall": 0.8090573916133619,
+          "macro_f1": 0.8058090514672568
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.7661927330173776,
+          "macro_precision": 0.8217903828197946,
+          "macro_recall": 0.8090647950722577,
+          "macro_f1": 0.8146148057134108
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.7631757042972974,
+        "accuracy_std": 0.016195140344807554,
+        "macro_f1_mean": 0.8060286692146384,
+        "macro_f1_std": 0.02536279528514472
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.7471264367816092,
+        "macro_precision": 0.5587169650468884,
+        "weighted_precision": 0.7458060185593478,
+        "macro_recall": 0.5581113801452784,
+        "weighted_recall": 0.7471264367816092,
+        "macro_f1": 0.5559231566642405,
+        "weighted_f1": 0.7431925978826683,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.7449559533958512,
+        "present_macro_recall": 0.7441485068603712,
+        "present_macro_f1": 0.7412308755523207,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7058823529411765,
+            "recall": 0.8135593220338984,
+            "f1": 0.7559055118110236,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.6956521739130435,
+            "recall": 0.5714285714285714,
+            "f1": 0.6274509803921569,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.8333333333333334,
+            "recall": 0.847457627118644,
+            "f1": 0.8403361344537815,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            48,
+            0,
+            8,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            17,
+            0,
+            32,
+            7
+          ],
+          [
+            3,
+            0,
+            6,
+            50
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 3.77
+    },
+    {
+      "model_id": "handcrafted_logreg",
+      "model_family": "Handcrafted + LogisticRegression",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.6501420903062836,
+        "macro_precision": 0.6694408968618998,
+        "weighted_precision": 0.6492981407353006,
+        "macro_recall": 0.7133873965834575,
+        "weighted_recall": 0.6501420903062836,
+        "macro_f1": 0.6881745942568064,
+        "weighted_f1": 0.6486100806479993,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.6694408968618998,
+        "present_macro_recall": 0.7133873965834575,
+        "present_macro_f1": 0.6881745942568064,
+        "per_class": {
+          "cotton": {
+            "precision": 0.5925563173359452,
+            "recall": 0.6013916500994035,
+            "f1": 0.5969412925505674,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 0.7411764705882353,
+            "recall": 0.9333333333333333,
+            "f1": 0.8262295081967214,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.6622583926754833,
+            "recall": 0.6016635859519408,
+            "f1": 0.6305084745762712,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.6817724068479355,
+            "recall": 0.7171610169491526,
+            "f1": 0.6990191017036654,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            605,
+            21,
+            202,
+            178
+          ],
+          [
+            0,
+            126,
+            0,
+            9
+          ],
+          [
+            298,
+            4,
+            651,
+            129
+          ],
+          [
+            118,
+            19,
+            130,
+            677
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.6498422712933754,
+          "macro_precision": 0.6499592195244369,
+          "macro_recall": 0.7270419535706006,
+          "macro_f1": 0.6783616659191494
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.7034700315457413,
+          "macro_precision": 0.6945191881656514,
+          "macro_recall": 0.7704289774215518,
+          "macro_f1": 0.7227022287601845
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.6066350710900474,
+          "macro_precision": 0.6971601636882359,
+          "macro_recall": 0.6275022437680322,
+          "macro_f1": 0.6556900466601954
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.6240126382306477,
+          "macro_precision": 0.6789155253278473,
+          "macro_recall": 0.708920674405749,
+          "macro_f1": 0.689128939559974
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.6666666666666666,
+          "macro_precision": 0.6754158366551912,
+          "macro_recall": 0.7328313788201847,
+          "macro_f1": 0.6984883130081302
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.6501253357652957,
+        "accuracy_std": 0.0337420462196689,
+        "macro_f1_mean": 0.6888742387815268,
+        "macro_f1_std": 0.0221293153832177
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.6264367816091954,
+        "macro_precision": 0.47785206258890467,
+        "weighted_precision": 0.6392675070714998,
+        "macro_recall": 0.4661773607748184,
+        "weighted_recall": 0.6264367816091954,
+        "macro_f1": 0.46518450572499015,
+        "weighted_f1": 0.6238950396522114,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.6371360834518729,
+        "present_macro_recall": 0.6215698143664246,
+        "present_macro_f1": 0.6202460076333202,
+        "per_class": {
+          "cotton": {
+            "precision": 0.5733333333333334,
+            "recall": 0.7288135593220338,
+            "f1": 0.6417910447761194,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.5135135135135135,
+            "recall": 0.3392857142857143,
+            "f1": 0.40860215053763443,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.8245614035087719,
+            "recall": 0.7966101694915254,
+            "f1": 0.8103448275862069,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            43,
+            2,
+            11,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            27,
+            3,
+            19,
+            7
+          ],
+          [
+            5,
+            0,
+            7,
+            47
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 0.51
+    },
+    {
+      "model_id": "mobilenetv3_large_100__logreg",
+      "model_family": "MobileNetV3-Large (Frozen) + LogisticRegression",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8133880644142721,
+        "macro_precision": 0.8507178635020016,
+        "weighted_precision": 0.8140728776203876,
+        "macro_recall": 0.847969005478727,
+        "weighted_recall": 0.8133880644142721,
+        "macro_f1": 0.8492820414831774,
+        "weighted_f1": 0.8136574085889506,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8507178635020016,
+        "present_macro_recall": 0.847969005478727,
+        "present_macro_f1": 0.8492820414831774,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7705242334322453,
+            "recall": 0.7743538767395626,
+            "f1": 0.7724343083787804,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 0.9776119402985075,
+            "recall": 0.9703703703703703,
+            "f1": 0.9739776951672863,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.7896645512239348,
+            "recall": 0.8049907578558225,
+            "f1": 0.7972540045766591,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.8650707290533188,
+            "recall": 0.8421610169491526,
+            "f1": 0.8534621578099839,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            779,
+            0,
+            158,
+            69
+          ],
+          [
+            1,
+            131,
+            0,
+            3
+          ],
+          [
+            158,
+            1,
+            871,
+            52
+          ],
+          [
+            73,
+            2,
+            74,
+            795
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8170347003154574,
+          "macro_precision": 0.8487881629376772,
+          "macro_recall": 0.8587018822936011,
+          "macro_f1": 0.8526517922427683
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.807570977917981,
+          "macro_precision": 0.8426052047580616,
+          "macro_recall": 0.8492685578081618,
+          "macro_f1": 0.8454450178344969
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8246445497630331,
+          "macro_precision": 0.8691200648167862,
+          "macro_recall": 0.8292696660394034,
+          "macro_f1": 0.8463330985828167
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8183254344391785,
+          "macro_precision": 0.8614134924006419,
+          "macro_recall": 0.8584976901208244,
+          "macro_f1": 0.8594218476763666
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.7993680884676145,
+          "macro_precision": 0.8385892901136803,
+          "macro_recall": 0.8440905591092158,
+          "macro_f1": 0.8406144756761754
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.813388750180653,
+        "accuracy_std": 0.008885744280186559,
+        "macro_f1_mean": 0.8488932464025248,
+        "macro_f1_std": 0.0065109261011370035
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.7758620689655172,
+        "macro_precision": 0.5856190106190107,
+        "weighted_precision": 0.7823515139607095,
+        "macro_recall": 0.582248789346247,
+        "weighted_recall": 0.7758620689655172,
+        "macro_f1": 0.5822786231284347,
+        "weighted_f1": 0.7769330465496144,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.7808253474920143,
+        "present_macro_recall": 0.7763317191283293,
+        "present_macro_f1": 0.7763714975045796,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7592592592592593,
+            "recall": 0.6949152542372882,
+            "f1": 0.7256637168141593,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.6923076923076923,
+            "recall": 0.8035714285714286,
+            "f1": 0.743801652892562,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.8909090909090909,
+            "recall": 0.8305084745762712,
+            "f1": 0.8596491228070176,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            41,
+            0,
+            15,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            45,
+            3
+          ],
+          [
+            5,
+            0,
+            5,
+            49
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 8.16
+    },
+    {
+      "model_id": "mobilenetv3_large_100__rbf_svm",
+      "model_family": "MobileNetV3-Large (Frozen) + RBF-SVM",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8490685191032523,
+        "macro_precision": 0.8821082649756022,
+        "weighted_precision": 0.8492866665319412,
+        "macro_recall": 0.8709485386618689,
+        "weighted_recall": 0.8490685191032523,
+        "macro_f1": 0.8758737517542134,
+        "weighted_f1": 0.8485944366946997,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8821082649756022,
+        "present_macro_recall": 0.8709485386618689,
+        "present_macro_f1": 0.8758737517542134,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8137931034482758,
+            "recall": 0.8210735586481114,
+            "f1": 0.8174171202375062,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9407407407407408,
+            "f1": 0.9694656488549618,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8506876227897839,
+            "recall": 0.800369685767098,
+            "f1": 0.8247619047619048,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.8639523336643495,
+            "recall": 0.9216101694915254,
+            "f1": 0.8918503331624807,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            826,
+            0,
+            101,
+            79
+          ],
+          [
+            1,
+            127,
+            2,
+            5
+          ],
+          [
+            163,
+            0,
+            866,
+            53
+          ],
+          [
+            25,
+            0,
+            49,
+            870
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8643533123028391,
+          "macro_precision": 0.8943297317521379,
+          "macro_recall": 0.8962165618400572,
+          "macro_f1": 0.8932294588112415
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8422712933753943,
+          "macro_precision": 0.8824652209238918,
+          "macro_recall": 0.8786261066582848,
+          "macro_f1": 0.878703815049755
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8562401263823065,
+          "macro_precision": 0.8907700932373421,
+          "macro_recall": 0.8240672177021657,
+          "macro_f1": 0.8502477124325202
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8309636650868878,
+          "macro_precision": 0.8682776581770415,
+          "macro_recall": 0.8700001974255704,
+          "macro_f1": 0.8681662108901929
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8515007898894155,
+          "macro_precision": 0.8834975733617734,
+          "macro_recall": 0.8856856590065545,
+          "macro_f1": 0.8841685212988242
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8490658374073687,
+        "accuracy_std": 0.011532222473471458,
+        "macro_f1_mean": 0.8749031436965067,
+        "macro_f1_std": 0.014760912607176005
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.7701149425287356,
+        "macro_precision": 0.5775656814449918,
+        "weighted_precision": 0.7710496763112696,
+        "macro_recall": 0.5768765133171913,
+        "weighted_recall": 0.7701149425287356,
+        "macro_f1": 0.5771924154277095,
+        "weighted_f1": 0.7705434074602432,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.770087575259989,
+        "present_macro_recall": 0.7691686844229216,
+        "present_macro_f1": 0.769589887236946,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7166666666666667,
+            "recall": 0.7288135593220338,
+            "f1": 0.7226890756302521,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.7142857142857143,
+            "recall": 0.7142857142857143,
+            "f1": 0.7142857142857143,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.8793103448275862,
+            "recall": 0.864406779661017,
+            "f1": 0.8717948717948718,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            43,
+            0,
+            11,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            14,
+            0,
+            40,
+            2
+          ],
+          [
+            3,
+            0,
+            5,
+            51
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 27.42
+    },
+    {
+      "model_id": "mobilenetv3_large_100__mlp",
+      "model_family": "MobileNetV3-Large (Frozen) + MLP",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.839911588253868,
+        "macro_precision": 0.8733349744991113,
+        "weighted_precision": 0.839780380173301,
+        "macro_recall": 0.865732496484208,
+        "weighted_recall": 0.839911588253868,
+        "macro_f1": 0.8693611483628402,
+        "weighted_f1": 0.8397249285763972,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8733349744991113,
+        "present_macro_recall": 0.865732496484208,
+        "present_macro_f1": 0.8693611483628402,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8137154554759468,
+            "recall": 0.790258449304175,
+            "f1": 0.8018154311649016,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 0.9923076923076923,
+            "recall": 0.9555555555555556,
+            "f1": 0.9735849056603774,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8275229357798165,
+            "recall": 0.833641404805915,
+            "f1": 0.8305709023941068,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.8597938144329897,
+            "recall": 0.8834745762711864,
+            "f1": 0.8714733542319749,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            795,
+            0,
+            129,
+            82
+          ],
+          [
+            1,
+            129,
+            1,
+            4
+          ],
+          [
+            130,
+            0,
+            902,
+            50
+          ],
+          [
+            51,
+            1,
+            58,
+            834
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8533123028391167,
+          "macro_precision": 0.8786804421161584,
+          "macro_recall": 0.8864325326771163,
+          "macro_f1": 0.8807906214012209
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8343848580441641,
+          "macro_precision": 0.8708562450903378,
+          "macro_recall": 0.8710644874011211,
+          "macro_f1": 0.8709576483323185
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8372827804107424,
+          "macro_precision": 0.874935375086932,
+          "macro_recall": 0.8244847517811797,
+          "macro_f1": 0.8458602319986157
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8388625592417062,
+          "macro_precision": 0.8760917915821731,
+          "macro_recall": 0.8741411987680644,
+          "macro_f1": 0.8747491993543953
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8357030015797788,
+          "macro_precision": 0.8713686369001983,
+          "macro_recall": 0.8725149056305772,
+          "macro_f1": 0.8718227184004446
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8399091004231016,
+        "accuracy_std": 0.006868000605669737,
+        "macro_f1_mean": 0.868836083897399,
+        "macro_f1_std": 0.011993220527607871
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.7988505747126436,
+        "macro_precision": 0.6005233990147784,
+        "weighted_precision": 0.8017205990600759,
+        "macro_recall": 0.5987439467312349,
+        "weighted_recall": 0.7988505747126436,
+        "macro_f1": 0.5994112519149537,
+        "weighted_f1": 0.7999879169953575,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.8006978653530378,
+        "present_macro_recall": 0.7983252623083131,
+        "present_macro_f1": 0.7992150025532716,
+        "per_class": {
+          "cotton": {
+            "precision": 0.75,
+            "recall": 0.7627118644067796,
+            "f1": 0.7563025210084033,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.7413793103448276,
+            "recall": 0.7678571428571429,
+            "f1": 0.7543859649122807,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9107142857142857,
+            "recall": 0.864406779661017,
+            "f1": 0.8869565217391304,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            45,
+            0,
+            11,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            43,
+            2
+          ],
+          [
+            4,
+            0,
+            4,
+            51
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 12.74
+    },
+    {
+      "model_id": "efficientnet_b0__logreg",
+      "model_family": "EfficientNet-B0 (Frozen) + LogisticRegression",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8105462582886012,
+        "macro_precision": 0.8514038536950923,
+        "weighted_precision": 0.8107776102160947,
+        "macro_recall": 0.8432547770369268,
+        "weighted_recall": 0.8105462582886012,
+        "macro_f1": 0.8472398689677674,
+        "weighted_f1": 0.810643614814613,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8514038536950923,
+        "present_macro_recall": 0.8432547770369268,
+        "present_macro_f1": 0.8472398689677674,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7754491017964071,
+            "recall": 0.7723658051689861,
+            "f1": 0.7739043824701195,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 0.9923076923076923,
+            "recall": 0.9555555555555556,
+            "f1": 0.9735849056603774,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.7792088316467342,
+            "recall": 0.7828096118299446,
+            "f1": 0.781005071461503,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.8586497890295358,
+            "recall": 0.8622881355932204,
+            "f1": 0.8604651162790697,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            777,
+            0,
+            159,
+            70
+          ],
+          [
+            0,
+            129,
+            5,
+            1
+          ],
+          [
+            172,
+            0,
+            847,
+            63
+          ],
+          [
+            53,
+            1,
+            76,
+            814
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8201892744479495,
+          "macro_precision": 0.8519217687074829,
+          "macro_recall": 0.8614110706070263,
+          "macro_f1": 0.8558038112514533
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8138801261829653,
+          "macro_precision": 0.8557348858485264,
+          "macro_recall": 0.8559477971606684,
+          "macro_f1": 0.8555750303475798
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.7993680884676145,
+          "macro_precision": 0.8466187746656322,
+          "macro_recall": 0.7955795852420741,
+          "macro_f1": 0.8172410507766291
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8009478672985783,
+          "macro_precision": 0.848155575513601,
+          "macro_recall": 0.8444286503987997,
+          "macro_f1": 0.8457327073439735
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8183254344391785,
+          "macro_precision": 0.8591871376853997,
+          "macro_recall": 0.8589418976545843,
+          "macro_f1": 0.8590618057734298
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8105421581672572,
+        "accuracy_std": 0.008737259564158904,
+        "macro_f1_mean": 0.8466828810986131,
+        "macro_f1_std": 0.015383261449355763
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.7758620689655172,
+        "macro_precision": 0.5855060034305317,
+        "weighted_precision": 0.7819088740363952,
+        "macro_recall": 0.580886803874092,
+        "weighted_recall": 0.7758620689655172,
+        "macro_f1": 0.58196138996139,
+        "weighted_f1": 0.7772113788665512,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.780674671240709,
+        "present_macro_recall": 0.7745157384987893,
+        "present_macro_f1": 0.77594851994852,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7272727272727273,
+            "recall": 0.8135593220338984,
+            "f1": 0.768,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.7090909090909091,
+            "recall": 0.6964285714285714,
+            "f1": 0.7027027027027027,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9056603773584906,
+            "recall": 0.8135593220338984,
+            "f1": 0.8571428571428571,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            48,
+            0,
+            9,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            14,
+            0,
+            39,
+            3
+          ],
+          [
+            4,
+            0,
+            7,
+            48
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 19.97
+    },
+    {
+      "model_id": "efficientnet_b0__rbf_svm",
+      "model_family": "EfficientNet-B0 (Frozen) + RBF-SVM",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8168613830123145,
+        "macro_precision": 0.8607941951353713,
+        "weighted_precision": 0.8221718461420298,
+        "macro_recall": 0.8471475853744193,
+        "weighted_recall": 0.8168613830123145,
+        "macro_f1": 0.8508480006267858,
+        "weighted_f1": 0.8156358831136736,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8607941951353713,
+        "present_macro_recall": 0.8471475853744193,
+        "present_macro_f1": 0.8508480006267858,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7409638554216867,
+            "recall": 0.8558648111332008,
+            "f1": 0.794280442804428,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9407407407407408,
+            "f1": 0.9694656488549618,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8443449048152296,
+            "recall": 0.6968576709796673,
+            "f1": 0.7635443037974684,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.8578680203045685,
+            "recall": 0.8951271186440678,
+            "f1": 0.8761016070502852,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            861,
+            0,
+            77,
+            68
+          ],
+          [
+            0,
+            127,
+            6,
+            2
+          ],
+          [
+            258,
+            0,
+            754,
+            70
+          ],
+          [
+            43,
+            0,
+            56,
+            845
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8123028391167192,
+          "macro_precision": 0.8587731257250146,
+          "macro_recall": 0.8576580741963505,
+          "macro_f1": 0.8525618306320062
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8359621451104101,
+          "macro_precision": 0.8767572490127787,
+          "macro_recall": 0.8745629027188433,
+          "macro_f1": 0.8726202273655074
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8199052132701422,
+          "macro_precision": 0.8616299045507119,
+          "macro_recall": 0.798303180744099,
+          "macro_f1": 0.8220024994258034
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.7977883096366508,
+          "macro_precision": 0.8474086173077067,
+          "macro_recall": 0.843804292031904,
+          "macro_f1": 0.8430452087906848
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8183254344391785,
+          "macro_precision": 0.8634196764240195,
+          "macro_recall": 0.8614171207454789,
+          "macro_f1": 0.8586563165092587
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.81685678831462,
+        "accuracy_std": 0.012335394657912665,
+        "macro_f1_mean": 0.849777216544652,
+        "macro_f1_std": 0.01688283432715148
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.7988505747126436,
+        "macro_precision": 0.6143162393162394,
+        "weighted_precision": 0.8183637881913743,
+        "macro_recall": 0.5960199757869249,
+        "weighted_recall": 0.7988505747126436,
+        "macro_f1": 0.5930013547786617,
+        "weighted_f1": 0.792681497685801,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.8190883190883191,
+        "present_macro_recall": 0.7946933010492332,
+        "present_macro_f1": 0.7906684730382155,
+        "per_class": {
+          "cotton": {
+            "precision": 0.6794871794871795,
+            "recall": 0.8983050847457628,
+            "f1": 0.7737226277372263,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.8611111111111112,
+            "recall": 0.5535714285714286,
+            "f1": 0.6739130434782609,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9166666666666666,
+            "recall": 0.9322033898305084,
+            "f1": 0.9243697478991597,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            53,
+            0,
+            2,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            24,
+            0,
+            31,
+            1
+          ],
+          [
+            1,
+            0,
+            3,
+            55
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 27.59
+    },
+    {
+      "model_id": "efficientnet_b0__mlp",
+      "model_family": "EfficientNet-B0 (Frozen) + MLP",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.837069782128197,
+        "macro_precision": 0.8734243626069257,
+        "weighted_precision": 0.8376140148341515,
+        "macro_recall": 0.8607301488223291,
+        "weighted_recall": 0.837069782128197,
+        "macro_f1": 0.8667782622663932,
+        "weighted_f1": 0.8372080192459697,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8734243626069257,
+        "present_macro_recall": 0.8607301488223291,
+        "present_macro_f1": 0.8667782622663932,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7963142580019399,
+            "recall": 0.81610337972167,
+            "f1": 0.8060873834069711,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9407407407407408,
+            "f1": 0.9694656488549618,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8282732447817837,
+            "recall": 0.8068391866913124,
+            "f1": 0.8174157303370787,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.8691099476439791,
+            "recall": 0.8792372881355932,
+            "f1": 0.8741442864665614,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            821,
+            0,
+            115,
+            70
+          ],
+          [
+            4,
+            127,
+            4,
+            0
+          ],
+          [
+            154,
+            0,
+            873,
+            55
+          ],
+          [
+            52,
+            0,
+            62,
+            830
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8391167192429022,
+          "macro_precision": 0.874294370218609,
+          "macro_recall": 0.876247283806263,
+          "macro_f1": 0.8738740775861938
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8280757097791798,
+          "macro_precision": 0.8674381042739677,
+          "macro_recall": 0.8666558620147728,
+          "macro_f1": 0.8666145016479145
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8325434439178515,
+          "macro_precision": 0.8721247217539053,
+          "macro_recall": 0.8053701049230865,
+          "macro_f1": 0.8322484628232123
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8183254344391785,
+          "macro_precision": 0.8625555274847891,
+          "macro_recall": 0.8577499407723288,
+          "macro_f1": 0.859337231393398
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8672985781990521,
+          "macro_precision": 0.8962938214780775,
+          "macro_recall": 0.8976052278291085,
+          "macro_f1": 0.8966942683065985
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8370719771156327,
+        "accuracy_std": 0.016557183846630782,
+        "macro_f1_mean": 0.8657537083514633,
+        "macro_f1_std": 0.02091780230524543
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.8505747126436781,
+        "macro_precision": 0.6405183799251595,
+        "weighted_precision": 0.8539707419017764,
+        "macro_recall": 0.6366525423728813,
+        "weighted_recall": 0.8505747126436781,
+        "macro_f1": 0.6370508474576271,
+        "weighted_f1": 0.8502528735632184,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.8540245065668793,
+        "present_macro_recall": 0.8488700564971751,
+        "present_macro_f1": 0.8494011299435028,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7727272727272727,
+            "recall": 0.864406779661017,
+            "f1": 0.816,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.8571428571428571,
+            "recall": 0.75,
+            "f1": 0.8,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9322033898305084,
+            "recall": 0.9322033898305084,
+            "f1": 0.9322033898305084,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            51,
+            0,
+            6,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            42,
+            2
+          ],
+          [
+            3,
+            0,
+            1,
+            55
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 14.32
+    },
+    {
+      "model_id": "convnext_tiny__logreg",
+      "model_family": "ConvNeXt-Tiny (Frozen) + LogisticRegression",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8522260814651089,
+        "macro_precision": 0.8851827534674082,
+        "weighted_precision": 0.853248651932348,
+        "macro_recall": 0.883912802795221,
+        "weighted_recall": 0.8522260814651089,
+        "macro_f1": 0.8844730969575318,
+        "weighted_f1": 0.8526461702081268,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8851827534674082,
+        "present_macro_recall": 0.883912802795221,
+        "present_macro_f1": 0.8844730969575318,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8036929057337221,
+            "recall": 0.8220675944333996,
+            "f1": 0.8127764127764128,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 0.9925925925925926,
+            "recall": 0.9925925925925926,
+            "f1": 0.9925925925925926,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8186003683241252,
+            "recall": 0.821626617375231,
+            "f1": 0.8201107011070111,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.925845147219193,
+            "recall": 0.899364406779661,
+            "f1": 0.9124126813541107,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            827,
+            0,
+            138,
+            41
+          ],
+          [
+            0,
+            134,
+            1,
+            0
+          ],
+          [
+            165,
+            1,
+            889,
+            27
+          ],
+          [
+            37,
+            0,
+            58,
+            849
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8675078864353313,
+          "macro_precision": 0.8883956306536952,
+          "macro_recall": 0.8980876467636216,
+          "macro_f1": 0.8927813030599331
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.805993690851735,
+          "macro_precision": 0.8545163809503221,
+          "macro_recall": 0.8494993844622557,
+          "macro_f1": 0.8515586020661479
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8562401263823065,
+          "macro_precision": 0.8908011338490652,
+          "macro_recall": 0.8797051377965442,
+          "macro_f1": 0.8845390440919064
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8657187993680885,
+          "macro_precision": 0.896512526850032,
+          "macro_recall": 0.8966995380241649,
+          "macro_f1": 0.8965466424482817
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8657187993680885,
+          "macro_precision": 0.8980251697002463,
+          "macro_recall": 0.8955643409934455,
+          "macro_f1": 0.8962812875100963
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.85223586048111,
+        "accuracy_std": 0.023457137319996137,
+        "macro_f1_mean": 0.8843413758352732,
+        "macro_f1_std": 0.0169558941031848
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.7873563218390804,
+        "macro_precision": 0.5983666549561921,
+        "weighted_precision": 0.7978550314231065,
+        "macro_recall": 0.5893613801452784,
+        "weighted_recall": 0.7873563218390804,
+        "macro_f1": 0.5909899834678596,
+        "weighted_f1": 0.7887647394818588,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.7978222066082562,
+        "present_macro_recall": 0.7858151735270379,
+        "present_macro_f1": 0.7879866446238127,
+        "per_class": {
+          "cotton": {
+            "precision": 0.6901408450704225,
+            "recall": 0.8305084745762712,
+            "f1": 0.7538461538461538,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.7959183673469388,
+            "recall": 0.6964285714285714,
+            "f1": 0.7428571428571429,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9074074074074074,
+            "recall": 0.8305084745762712,
+            "f1": 0.8672566371681416,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            49,
+            0,
+            7,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            15,
+            0,
+            39,
+            2
+          ],
+          [
+            7,
+            0,
+            3,
+            49
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 4.28
+    },
+    {
+      "model_id": "convnext_tiny__rbf_svm",
+      "model_family": "ConvNeXt-Tiny (Frozen) + RBF-SVM",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8714872118724345,
+        "macro_precision": 0.9011814225274081,
+        "weighted_precision": 0.8731647305863027,
+        "macro_recall": 0.8916016820023843,
+        "weighted_recall": 0.8714872118724345,
+        "macro_f1": 0.8957043167792927,
+        "weighted_f1": 0.8715638608319066,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.9011814225274081,
+        "present_macro_recall": 0.8916016820023843,
+        "present_macro_f1": 0.8957043167792927,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8100092678405931,
+            "recall": 0.8687872763419483,
+            "f1": 0.8383693045563549,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9555555555555556,
+            "f1": 0.9772727272727273,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8784860557768924,
+            "recall": 0.8151571164510166,
+            "f1": 0.8456375838926175,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.9162303664921466,
+            "recall": 0.926906779661017,
+            "f1": 0.9215376513954713,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            874,
+            0,
+            83,
+            49
+          ],
+          [
+            0,
+            129,
+            2,
+            4
+          ],
+          [
+            173,
+            0,
+            882,
+            27
+          ],
+          [
+            32,
+            0,
+            37,
+            875
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8927444794952681,
+          "macro_precision": 0.916364117540668,
+          "macro_recall": 0.9173844041441538,
+          "macro_f1": 0.9167452771296898
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8690851735015773,
+          "macro_precision": 0.901583315742565,
+          "macro_recall": 0.8997753942060873,
+          "macro_f1": 0.8991856341745011
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8372827804107424,
+          "macro_precision": 0.8751510658849428,
+          "macro_recall": 0.8262043867663675,
+          "macro_f1": 0.8469564366877594
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8720379146919431,
+          "macro_precision": 0.9030714088778604,
+          "macro_recall": 0.9026099660428019,
+          "macro_f1": 0.9009483283406908
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8862559241706162,
+          "macro_precision": 0.9118446429301692,
+          "macro_recall": 0.911940792071389,
+          "macro_f1": 0.9117337416635621
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8714812544540294,
+        "accuracy_std": 0.01921458979957229,
+        "macro_f1_mean": 0.8951138835992406,
+        "macro_f1_std": 0.02495554631486816
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.8218390804597702,
+        "macro_precision": 0.6190139726897428,
+        "weighted_precision": 0.8252754934060439,
+        "macro_recall": 0.6147851089588378,
+        "weighted_recall": 0.8218390804597702,
+        "macro_f1": 0.6146238430647339,
+        "weighted_f1": 0.8205711626613968,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.8253519635863237,
+        "present_macro_recall": 0.8197134786117837,
+        "present_macro_f1": 0.8194984574196452,
+        "per_class": {
+          "cotton": {
+            "precision": 0.746268656716418,
+            "recall": 0.847457627118644,
+            "f1": 0.7936507936507936,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.8297872340425532,
+            "recall": 0.6964285714285714,
+            "f1": 0.7572815533980582,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9,
+            "recall": 0.9152542372881356,
+            "f1": 0.907563025210084,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            50,
+            0,
+            5,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            15,
+            0,
+            39,
+            2
+          ],
+          [
+            2,
+            0,
+            3,
+            54
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 14.19
+    },
+    {
+      "model_id": "convnext_tiny__mlp",
+      "model_family": "ConvNeXt-Tiny (Frozen) + MLP",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8755920429428481,
+        "macro_precision": 0.9035610720260958,
+        "weighted_precision": 0.8755950253947032,
+        "macro_recall": 0.9034839268300097,
+        "weighted_recall": 0.8755920429428481,
+        "macro_f1": 0.9035212380529761,
+        "weighted_f1": 0.8755918664293412,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.9035610720260958,
+        "present_macro_recall": 0.9034839268300097,
+        "present_macro_f1": 0.9035212380529761,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8384845463609173,
+            "recall": 0.8359840954274353,
+            "f1": 0.8372324539571926,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.856353591160221,
+            "recall": 0.8595194085027726,
+            "f1": 0.8579335793357934,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.9194061505832449,
+            "recall": 0.9184322033898306,
+            "f1": 0.918918918918919,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            841,
+            0,
+            115,
+            50
+          ],
+          [
+            0,
+            135,
+            0,
+            0
+          ],
+          [
+            126,
+            0,
+            930,
+            26
+          ],
+          [
+            36,
+            0,
+            41,
+            867
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8785488958990536,
+          "macro_precision": 0.9053412836920689,
+          "macro_recall": 0.9057038157904792,
+          "macro_f1": 0.90551374693205
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8485804416403786,
+          "macro_precision": 0.8844011487215371,
+          "macro_recall": 0.8833506862591021,
+          "macro_f1": 0.8835100969343043
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8767772511848341,
+          "macro_precision": 0.9047437075016451,
+          "macro_recall": 0.9039187641067142,
+          "macro_f1": 0.9042096302566274
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8862559241706162,
+          "macro_precision": 0.9115429123985737,
+          "macro_recall": 0.9120691186922529,
+          "macro_f1": 0.9117042330448534
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8878357030015798,
+          "macro_precision": 0.9130764267501082,
+          "macro_recall": 0.9123356432125089,
+          "macro_f1": 0.9126571319603356
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8755996431792925,
+        "accuracy_std": 0.014166153949190442,
+        "macro_f1_mean": 0.9035189678256342,
+        "macro_f1_std": 0.010538649658135437
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.8160919540229885,
+        "macro_precision": 0.6165770796367811,
+        "weighted_precision": 0.8223512291448474,
+        "macro_recall": 0.611228813559322,
+        "weighted_recall": 0.8160919540229885,
+        "macro_f1": 0.6125730994152047,
+        "weighted_f1": 0.817436311084224,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.8221027728490414,
+        "present_macro_recall": 0.8149717514124294,
+        "present_macro_f1": 0.8167641325536062,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7313432835820896,
+            "recall": 0.8305084745762712,
+            "f1": 0.7777777777777778,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.8076923076923077,
+            "recall": 0.75,
+            "f1": 0.7777777777777778,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9272727272727272,
+            "recall": 0.864406779661017,
+            "f1": 0.8947368421052632,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            49,
+            0,
+            7,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            42,
+            1
+          ],
+          [
+            5,
+            0,
+            3,
+            51
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 10.99
+    },
+    {
+      "model_id": "vit_small_patch16_224__logreg",
+      "model_family": "ViT-S/16 (Frozen) + LogisticRegression",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8193874329017998,
+        "macro_precision": 0.8598453258547682,
+        "weighted_precision": 0.8194374284129696,
+        "macro_recall": 0.856906133272123,
+        "weighted_recall": 0.8193874329017998,
+        "macro_f1": 0.8583419564384241,
+        "weighted_f1": 0.8193838458416913,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8598453258547682,
+        "present_macro_recall": 0.856906133272123,
+        "present_macro_f1": 0.8583419564384241,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7740667976424361,
+            "recall": 0.7833001988071571,
+            "f1": 0.7786561264822134,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9851851851851852,
+            "f1": 0.9925373134328358,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.7926829268292683,
+            "recall": 0.7809611829944547,
+            "f1": 0.7867783985102421,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.8726315789473684,
+            "recall": 0.878177966101695,
+            "f1": 0.8753959873284055,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            788,
+            0,
+            157,
+            61
+          ],
+          [
+            0,
+            133,
+            2,
+            0
+          ],
+          [
+            177,
+            0,
+            845,
+            60
+          ],
+          [
+            53,
+            0,
+            62,
+            829
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8391167192429022,
+          "macro_precision": 0.8739676004215375,
+          "macro_recall": 0.876614113253497,
+          "macro_f1": 0.8747077245318516
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.807570977917981,
+          "macro_precision": 0.8532719825192201,
+          "macro_recall": 0.8511331787940699,
+          "macro_f1": 0.852026601844563
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8199052132701422,
+          "macro_precision": 0.861199246762627,
+          "macro_recall": 0.8439137619362524,
+          "macro_f1": 0.851956956178392
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8009478672985783,
+          "macro_precision": 0.8455521455521455,
+          "macro_recall": 0.8452825159914712,
+          "macro_f1": 0.8453385782152905
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8293838862559242,
+          "macro_precision": 0.866436579850404,
+          "macro_recall": 0.8675471847113638,
+          "macro_f1": 0.8669143014004129
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8193849327971054,
+        "accuracy_std": 0.013921839479520975,
+        "macro_f1_mean": 0.8581888324341019,
+        "macro_f1_std": 0.01087148569251109
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.7931034482758621,
+        "macro_precision": 0.5972402597402597,
+        "weighted_precision": 0.7977347365278401,
+        "macro_recall": 0.5949606537530266,
+        "weighted_recall": 0.7931034482758621,
+        "macro_f1": 0.5950634258279971,
+        "weighted_f1": 0.7940578214504718,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.7963203463203463,
+        "present_macro_recall": 0.7932808716707022,
+        "present_macro_f1": 0.7934179011039961,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7818181818181819,
+            "recall": 0.7288135593220338,
+            "f1": 0.7543859649122807,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.7142857142857143,
+            "recall": 0.8035714285714286,
+            "f1": 0.7563025210084033,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.8928571428571429,
+            "recall": 0.847457627118644,
+            "f1": 0.8695652173913043,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            43,
+            0,
+            13,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            45,
+            3
+          ],
+          [
+            4,
+            0,
+            5,
+            50
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 0.96
+    },
+    {
+      "model_id": "vit_small_patch16_224__rbf_svm",
+      "model_family": "ViT-S/16 (Frozen) + RBF-SVM",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8736975055257341,
+        "macro_precision": 0.9028820703892985,
+        "weighted_precision": 0.8752723448273689,
+        "macro_recall": 0.8901148359142268,
+        "weighted_recall": 0.8736975055257341,
+        "macro_f1": 0.8957536266398356,
+        "weighted_f1": 0.8737624630164564,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.9028820703892985,
+        "present_macro_recall": 0.8901148359142268,
+        "present_macro_f1": 0.8957536266398356,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8152274837511606,
+            "recall": 0.8727634194831014,
+            "f1": 0.8430148823811809,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9407407407407408,
+            "f1": 0.9694656488549618,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8779761904761905,
+            "recall": 0.8179297597042514,
+            "f1": 0.84688995215311,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.9183246073298429,
+            "recall": 0.9290254237288136,
+            "f1": 0.9236440231700895,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            878,
+            0,
+            81,
+            47
+          ],
+          [
+            1,
+            127,
+            7,
+            0
+          ],
+          [
+            166,
+            0,
+            885,
+            31
+          ],
+          [
+            32,
+            0,
+            35,
+            877
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8943217665615142,
+          "macro_precision": 0.9178611248175108,
+          "macro_recall": 0.9188523587897686,
+          "macro_f1": 0.9180872870399162
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8548895899053628,
+          "macro_precision": 0.8917880354359935,
+          "macro_recall": 0.8880359762166693,
+          "macro_f1": 0.88813195028502
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8973143759873617,
+          "macro_precision": 0.9219393785883148,
+          "macro_recall": 0.856749550717938,
+          "macro_f1": 0.8825554300908659
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8467614533965245,
+          "macro_precision": 0.8833821824805432,
+          "macro_recall": 0.882911829740188,
+          "macro_f1": 0.8809836442837632
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8751974723538705,
+          "macro_precision": 0.9036400305795368,
+          "macro_recall": 0.9039105069888652,
+          "macro_f1": 0.903415211504754
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8736969316409267,
+        "accuracy_std": 0.02032070474566564,
+        "macro_f1_mean": 0.894634704640864,
+        "macro_f1_std": 0.014153918600239578
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.8218390804597702,
+        "macro_precision": 0.6202380952380953,
+        "weighted_precision": 0.8275930487137384,
+        "macro_recall": 0.6145581113801453,
+        "weighted_recall": 0.8218390804597702,
+        "macro_f1": 0.6146774778979025,
+        "weighted_f1": 0.8211010177678006,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.826984126984127,
+        "present_macro_recall": 0.819410815173527,
+        "present_macro_f1": 0.8195699705305367,
+        "per_class": {
+          "cotton": {
+            "precision": 0.7428571428571429,
+            "recall": 0.8813559322033898,
+            "f1": 0.8062015503875969,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.7916666666666666,
+            "recall": 0.6785714285714286,
+            "f1": 0.7307692307692307,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9464285714285714,
+            "recall": 0.8983050847457628,
+            "f1": 0.9217391304347826,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            52,
+            0,
+            5,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            17,
+            0,
+            38,
+            1
+          ],
+          [
+            1,
+            0,
+            5,
+            53
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 7.35
+    },
+    {
+      "model_id": "vit_small_patch16_224__mlp",
+      "model_family": "ViT-S/16 (Frozen) + MLP",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8676981370382065,
+        "macro_precision": 0.8979956649097214,
+        "weighted_precision": 0.8682214057277928,
+        "macro_recall": 0.8940781227176984,
+        "weighted_recall": 0.8676981370382065,
+        "macro_f1": 0.895999997879126,
+        "weighted_f1": 0.8679291328291344,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8979956649097214,
+        "present_macro_recall": 0.8940781227176984,
+        "present_macro_f1": 0.895999997879126,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8271119842829077,
+            "recall": 0.8369781312127237,
+            "f1": 0.8320158102766798,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9851851851851852,
+            "f1": 0.9925373134328358,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8445262189512419,
+            "recall": 0.8484288354898336,
+            "f1": 0.8464730290456431,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.9203444564047363,
+            "recall": 0.9057203389830508,
+            "f1": 0.9129738387613454,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            842,
+            0,
+            118,
+            46
+          ],
+          [
+            0,
+            133,
+            2,
+            0
+          ],
+          [
+            136,
+            0,
+            918,
+            28
+          ],
+          [
+            40,
+            0,
+            49,
+            855
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8769716088328076,
+          "macro_precision": 0.9041577662459283,
+          "macro_recall": 0.9057592223215718,
+          "macro_f1": 0.9048179118400008
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8548895899053628,
+          "macro_precision": 0.8906765109890109,
+          "macro_recall": 0.8867426921263555,
+          "macro_f1": 0.8882614336882629
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8799368088467614,
+          "macro_precision": 0.9081700128473185,
+          "macro_recall": 0.890742199413539,
+          "macro_f1": 0.8988765311752845
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8467614533965245,
+          "macro_precision": 0.8815902021058972,
+          "macro_recall": 0.8804662204848772,
+          "macro_f1": 0.8809383983999809
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8799368088467614,
+          "macro_precision": 0.9064943287245595,
+          "macro_recall": 0.9067065466319197,
+          "macro_f1": 0.9065928269158826
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8676992539656435,
+        "accuracy_std": 0.01405682076238302,
+        "macro_f1_mean": 0.8958974204038824,
+        "macro_f1_std": 0.009848072109214161
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.8735632183908046,
+        "macro_precision": 0.655682322809844,
+        "weighted_precision": 0.8746773469643818,
+        "macro_recall": 0.6542826876513317,
+        "weighted_recall": 0.8735632183908046,
+        "macro_f1": 0.6545795074897196,
+        "weighted_f1": 0.8735844801574157,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.874243097079792,
+        "present_macro_recall": 0.8723769168684422,
+        "present_macro_f1": 0.8727726766529594,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8253968253968254,
+            "recall": 0.8813559322033898,
+            "f1": 0.8524590163934426,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.8490566037735849,
+            "recall": 0.8035714285714286,
+            "f1": 0.8256880733944955,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9482758620689655,
+            "recall": 0.9322033898305084,
+            "f1": 0.9401709401709402,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            52,
+            0,
+            6,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            45,
+            2
+          ],
+          [
+            2,
+            0,
+            2,
+            55
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 9.59
+    },
+    {
+      "model_id": "vit_base_patch16_224__logreg",
+      "model_family": "ViT-B/16 (Frozen) + LogisticRegression",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8550678875907799,
+        "macro_precision": 0.8890741439969964,
+        "weighted_precision": 0.8562464856529545,
+        "macro_recall": 0.8844728176998465,
+        "weighted_recall": 0.8550678875907799,
+        "macro_f1": 0.8866801832889647,
+        "weighted_f1": 0.855557551933004,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.8890741439969964,
+        "present_macro_recall": 0.8844728176998465,
+        "present_macro_f1": 0.8866801832889647,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8021338506304558,
+            "recall": 0.8220675944333996,
+            "f1": 0.8119783996072656,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9851851851851852,
+            "f1": 0.9925373134328358,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8250460405156538,
+            "recall": 0.8280961182994455,
+            "f1": 0.8265682656826568,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.9291166848418757,
+            "recall": 0.902542372881356,
+            "f1": 0.9156367544331004,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            827,
+            0,
+            138,
+            41
+          ],
+          [
+            0,
+            133,
+            2,
+            0
+          ],
+          [
+            162,
+            0,
+            896,
+            24
+          ],
+          [
+            42,
+            0,
+            50,
+            852
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8422712933753943,
+          "macro_precision": 0.8773267350920365,
+          "macro_recall": 0.8786431386335094,
+          "macro_f1": 0.8779052757184637
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.8753943217665615,
+          "macro_precision": 0.9048994492122455,
+          "macro_recall": 0.9038484205563413,
+          "macro_f1": 0.9042200097599473
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8499210110584519,
+          "macro_precision": 0.8858818847029545,
+          "macro_recall": 0.8662331935554874,
+          "macro_f1": 0.87527162368407
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8657187993680885,
+          "macro_precision": 0.8989445814361687,
+          "macro_recall": 0.8951176656400537,
+          "macro_f1": 0.8965662101018904
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8420221169036335,
+          "macro_precision": 0.8811955187231431,
+          "macro_recall": 0.8784401405670063,
+          "macro_f1": 0.8787794769308853
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8550655084944259,
+        "accuracy_std": 0.0133194678126701,
+        "macro_f1_mean": 0.8865485192390514,
+        "macro_f1_std": 0.011617811822832553
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.8620689655172413,
+        "macro_precision": 0.6485173350622087,
+        "weighted_precision": 0.8655713397044802,
+        "macro_recall": 0.6464891041162227,
+        "weighted_recall": 0.8620689655172413,
+        "macro_f1": 0.6468593689880723,
+        "weighted_f1": 0.8629566853741271,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.8646897800829448,
+        "present_macro_recall": 0.8619854721549637,
+        "present_macro_f1": 0.8624791586507631,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8360655737704918,
+            "recall": 0.864406779661017,
+            "f1": 0.85,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.8135593220338984,
+            "recall": 0.8571428571428571,
+            "f1": 0.8347826086956521,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9444444444444444,
+            "recall": 0.864406779661017,
+            "f1": 0.9026548672566371,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            51,
+            0,
+            6,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            48,
+            1
+          ],
+          [
+            3,
+            0,
+            5,
+            51
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 3.05
+    },
+    {
+      "model_id": "vit_base_patch16_224__rbf_svm",
+      "model_family": "ViT-B/16 (Frozen) + RBF-SVM",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.9024313230186296,
+        "macro_precision": 0.9252992220105324,
+        "weighted_precision": 0.903849795462358,
+        "macro_recall": 0.9125087967754575,
+        "weighted_recall": 0.9024313230186296,
+        "macro_f1": 0.9182301104544481,
+        "weighted_f1": 0.9025125036704137,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.9252992220105324,
+        "present_macro_recall": 0.9125087967754575,
+        "present_macro_f1": 0.9182301104544481,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8462255358807083,
+            "recall": 0.9025844930417495,
+            "f1": 0.8734968734968735,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 1.0,
+            "recall": 0.9407407407407408,
+            "f1": 0.9694656488549618,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.906496062992126,
+            "recall": 0.8512014787430684,
+            "f1": 0.8779790276453765,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.9484752891692955,
+            "recall": 0.9555084745762712,
+            "f1": 0.9519788918205805,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            908,
+            0,
+            68,
+            30
+          ],
+          [
+            1,
+            127,
+            4,
+            3
+          ],
+          [
+            145,
+            0,
+            921,
+            16
+          ],
+          [
+            19,
+            0,
+            23,
+            902
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8958990536277602,
+          "macro_precision": 0.9194634642390198,
+          "macro_recall": 0.9204502321979452,
+          "macro_f1": 0.9199187061076309
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.9053627760252366,
+          "macro_precision": 0.9288352523646641,
+          "macro_recall": 0.9274582220126775,
+          "macro_f1": 0.9272352691913108
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8988941548183255,
+          "macro_precision": 0.9226770466162263,
+          "macro_recall": 0.8580736367296873,
+          "macro_f1": 0.88325974908047
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.9083728278041074,
+          "macro_precision": 0.9299814561780206,
+          "macro_recall": 0.9300076995972518,
+          "macro_f1": 0.9293008884992056
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.9036334913112164,
+          "macro_precision": 0.9270883783959855,
+          "macro_recall": 0.9265132669983416,
+          "macro_f1": 0.9262318029115342
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.9024324607173293,
+        "accuracy_std": 0.004483797503229656,
+        "macro_f1_mean": 0.9171892831580303,
+        "macro_f1_std": 0.01725133626808018
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.8908045977011494,
+        "macro_precision": 0.6686629641909815,
+        "weighted_precision": 0.8920017569133206,
+        "macro_recall": 0.6669945520581114,
+        "weighted_recall": 0.8908045977011494,
+        "macro_f1": 0.6671617677715239,
+        "weighted_f1": 0.8905182597360898,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.8915506189213086,
+        "present_macro_recall": 0.8893260694108153,
+        "present_macro_f1": 0.8895490236953653,
+        "per_class": {
+          "cotton": {
+            "precision": 0.84375,
+            "recall": 0.9152542372881356,
+            "f1": 0.8780487804878049,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.8653846153846154,
+            "recall": 0.8035714285714286,
+            "f1": 0.8333333333333334,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9655172413793104,
+            "recall": 0.9491525423728814,
+            "f1": 0.9572649572649573,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            54,
+            0,
+            4,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            45,
+            1
+          ],
+          [
+            0,
+            0,
+            3,
+            56
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 13.07
+    },
+    {
+      "model_id": "vit_base_patch16_224__pytorch_mlp",
+      "model_family": "ViT-B/16 (Frozen) + PyTorch MLP",
+      "cv_5fold_oof": {
+        "n_samples": 3167,
+        "accuracy": 0.8882222923902747,
+        "macro_precision": 0.9117918808199498,
+        "weighted_precision": 0.8883996428294616,
+        "macro_recall": 0.9137040187989517,
+        "weighted_recall": 0.8882222923902747,
+        "macro_f1": 0.9126820591620992,
+        "weighted_f1": 0.8882276962029663,
+        "present_classes_count": 4,
+        "present_macro_precision": 0.9117918808199498,
+        "present_macro_recall": 0.9137040187989517,
+        "present_macro_f1": 0.9126820591620992,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8435374149659864,
+            "recall": 0.8628230616302187,
+            "f1": 0.8530712530712531,
+            "support": 1006
+          },
+          "jute": {
+            "precision": 0.9926470588235294,
+            "recall": 1.0,
+            "f1": 0.996309963099631,
+            "support": 135
+          },
+          "synthetic": {
+            "precision": 0.8796208530805687,
+            "recall": 0.8576709796672828,
+            "f1": 0.8685072531586336,
+            "support": 1082
+          },
+          "wool": {
+            "precision": 0.9313621964097148,
+            "recall": 0.934322033898305,
+            "f1": 0.9328397673188789,
+            "support": 944
+          }
+        },
+        "confusion_matrix": [
+          [
+            868,
+            0,
+            97,
+            41
+          ],
+          [
+            0,
+            135,
+            0,
+            0
+          ],
+          [
+            130,
+            0,
+            928,
+            24
+          ],
+          [
+            31,
+            1,
+            30,
+            882
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "cv_5fold_folds": [
+        {
+          "fold": 0,
+          "accuracy": 0.8738170347003155,
+          "macro_precision": 0.893726662387129,
+          "macro_recall": 0.9034550748561341,
+          "macro_f1": 0.8981885498496238
+        },
+        {
+          "fold": 1,
+          "accuracy": 0.9085173501577287,
+          "macro_precision": 0.9300822251540675,
+          "macro_recall": 0.9292868274922731,
+          "macro_f1": 0.9294366522694553
+        },
+        {
+          "fold": 2,
+          "accuracy": 0.8862559241706162,
+          "macro_precision": 0.9113669039008588,
+          "macro_recall": 0.9114503531465137,
+          "macro_f1": 0.9112766662152914
+        },
+        {
+          "fold": 3,
+          "accuracy": 0.8925750394944708,
+          "macro_precision": 0.9176505212477842,
+          "macro_recall": 0.9163976743267788,
+          "macro_f1": 0.9169535662892034
+        },
+        {
+          "fold": 4,
+          "accuracy": 0.8799368088467614,
+          "macro_precision": 0.9082865711154006,
+          "macro_recall": 0.9078935678749112,
+          "macro_f1": 0.9075045422268914
+        }
+      ],
+      "cv_5fold_mean_std": {
+        "accuracy_mean": 0.8882204314739784,
+        "accuracy_std": 0.011923615646787502,
+        "macro_f1_mean": 0.9126719953700931,
+        "macro_f1_std": 0.010371164641162821
+      },
+      "valid": {
+        "n_samples": 174,
+        "accuracy": 0.896551724137931,
+        "macro_precision": 0.6721766792785587,
+        "weighted_precision": 0.8965638928871923,
+        "macro_recall": 0.6723668280871671,
+        "weighted_recall": 0.896551724137931,
+        "macro_f1": 0.6722385034594425,
+        "weighted_f1": 0.8965139055160417,
+        "present_classes_count": 3,
+        "present_macro_precision": 0.8962355723714116,
+        "present_macro_recall": 0.8964891041162227,
+        "present_macro_f1": 0.8963180046125899,
+        "per_class": {
+          "cotton": {
+            "precision": 0.8793103448275862,
+            "recall": 0.864406779661017,
+            "f1": 0.8717948717948718,
+            "support": 59
+          },
+          "jute": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "synthetic": {
+            "precision": 0.8771929824561403,
+            "recall": 0.8928571428571429,
+            "f1": 0.8849557522123894,
+            "support": 56
+          },
+          "wool": {
+            "precision": 0.9322033898305084,
+            "recall": 0.9322033898305084,
+            "f1": 0.9322033898305084,
+            "support": 59
+          }
+        },
+        "confusion_matrix": [
+          [
+            51,
+            0,
+            5,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            50,
+            1
+          ],
+          [
+            2,
+            0,
+            2,
+            55
+          ]
+        ],
+        "labels": [
+          "cotton",
+          "jute",
+          "synthetic",
+          "wool"
+        ]
+      },
+      "fit_eval_seconds": 12.53
+    }
+  ]
+}

@@ -1,0 +1,356 @@
+{
+  "total_images": 3650,
+  "unique_md5_count": 3650,
+  "unique_group_count": 2026,
+  "counts_by_label": {
+    "cotton": 1155,
+    "jute": 162,
+    "synthetic": 1250,
+    "wool": 1083
+  },
+  "counts_by_split": {
+    "test_kaggle": 131,
+    "test_phone": 178,
+    "train": 3167,
+    "valid": 174
+  },
+  "counts_by_source": {
+    "kaggle_biodegradable_fabrics": 450,
+    "kaggle_fabric_fiber_composition_micro": 253,
+    "kaggle_microscope_images_of_fabric": 175,
+    "textileclass7": 2760,
+    "user_jute_macros": 12
+  },
+  "counts_by_domain": {
+    "macro_or_micro": 878,
+    "phone_photo": 2772
+  },
+  "counts_by_split_and_label": {
+    "test_kaggle__cotton": 30,
+    "test_kaggle__jute": 23,
+    "test_kaggle__synthetic": 56,
+    "test_kaggle__wool": 22,
+    "test_phone__cotton": 60,
+    "test_phone__jute": 4,
+    "test_phone__synthetic": 56,
+    "test_phone__wool": 58,
+    "train__cotton": 1006,
+    "train__jute": 135,
+    "train__synthetic": 1082,
+    "train__wool": 944,
+    "valid__cotton": 59,
+    "valid__synthetic": 56,
+    "valid__wool": 59
+  },
+  "train_counts_by_fold_and_label": {
+    "fold_0__cotton": 201,
+    "fold_0__jute": 27,
+    "fold_0__synthetic": 217,
+    "fold_0__wool": 189,
+    "fold_1__cotton": 202,
+    "fold_1__jute": 27,
+    "fold_1__synthetic": 216,
+    "fold_1__wool": 189,
+    "fold_2__cotton": 201,
+    "fold_2__jute": 27,
+    "fold_2__synthetic": 217,
+    "fold_2__wool": 188,
+    "fold_3__cotton": 201,
+    "fold_3__jute": 27,
+    "fold_3__synthetic": 216,
+    "fold_3__wool": 189,
+    "fold_4__cotton": 201,
+    "fold_4__jute": 27,
+    "fold_4__synthetic": 216,
+    "fold_4__wool": 189
+  },
+  "train_groups_by_fold": {
+    "fold_0": 310,
+    "fold_1": 310,
+    "fold_2": 306,
+    "fold_3": 310,
+    "fold_4": 310
+  },
+  "deduplication": {
+    "exact_md5_duplicates_removed_count": 1,
+    "exact_md5_duplicates_removed": [
+      {
+        "removed_filepath": "data/raw/kaggle_four_fibers/synthetic/kaggle_microscope_images_of_fabric/Polyester_IMG_F4CA6CFFFD78-1.jpg",
+        "kept_filepath": "data/raw/kaggle_four_fibers/synthetic/kaggle_microscope_images_of_fabric/Polyester_IMG_5F32D03644B9-1.jpg",
+        "md5": "4fb8b3902fecb24f629aed196742448f",
+        "reason": "exact_md5_duplicate"
+      }
+    ],
+    "kaggle_near_dup_pairs_merged": 6,
+    "cross_split_near_dup_groups_dropped_count": 8,
+    "cross_split_near_dup_groups_dropped": [
+      {
+        "dropped_group_id": "tc7:cotton:IMG_20260410_104004_jpg",
+        "dropped_split": "train",
+        "matched_filepath": "data/external/textileclass7/valid/Cotton/a28037da-efcd-44de-b350-d8131057b2cc_jpg.rf.4688802b78c79e9d9cfd3c72d557b074.jpg",
+        "matched_split": "valid",
+        "trigger_filepath": "data/external/textileclass7/train/Cotton/IMG_20260410_104004_jpg.rf.faa37563f5920fdb70baff20f8695e74.jpg",
+        "dhash_dist": 1,
+        "thumb64_mae": 0.474
+      },
+      {
+        "dropped_group_id": "tc7:cotton:aa7c473f-9ddf-42c6-aabc-1d7155c54837_jpg",
+        "dropped_split": "train",
+        "matched_filepath": "data/external/textileclass7/test/Cotton/IMG_20260410_103940_jpg.rf.793247a078004c3173cfc3ec15d13baa.jpg",
+        "matched_split": "test_phone",
+        "trigger_filepath": "data/external/textileclass7/train/Cotton/aa7c473f-9ddf-42c6-aabc-1d7155c54837_jpg.rf.bf5b6e990b7c262cee0c940350cbcc4e.jpg",
+        "dhash_dist": 1,
+        "thumb64_mae": 0.566
+      },
+      {
+        "dropped_group_id": "tc7:synthetic:60a6b851-87ee-4e38-848b-e241df6d2fc9_jpg",
+        "dropped_split": "train",
+        "matched_filepath": "data/external/textileclass7/valid/Polyester/IMG_20260410_102903_jpg.rf.a2468a004764b496a745e772c33672bb.jpg",
+        "matched_split": "valid",
+        "trigger_filepath": "data/external/textileclass7/train/Polyester/60a6b851-87ee-4e38-848b-e241df6d2fc9_jpg.rf.b14703aaab0a9f7fc0e1e6533c0096bf.jpg",
+        "dhash_dist": 0,
+        "thumb64_mae": 0.476
+      },
+      {
+        "dropped_group_id": "tc7:synthetic:74fa92de-bbc8-4983-9f30-69a67a8b55c1_jpg",
+        "dropped_split": "train",
+        "matched_filepath": "data/external/textileclass7/test/Polyester/IMG_20260410_104806_jpg.rf.7129de5bfb1a186dc532b0d8b7562dca.jpg",
+        "matched_split": "test_phone",
+        "trigger_filepath": "data/external/textileclass7/train/Polyester/74fa92de-bbc8-4983-9f30-69a67a8b55c1_jpg.rf.cb5439bd1349f48c8e31c28118749b86.jpg",
+        "dhash_dist": 1,
+        "thumb64_mae": 0.499
+      },
+      {
+        "dropped_group_id": "tc7:synthetic:IMG_20260410_102946_jpg",
+        "dropped_split": "train",
+        "matched_filepath": "data/external/textileclass7/valid/Polyester/448357e3-1ac1-458f-b85e-c984770a6131_jpg.rf.a1d89befad8625a8204a0de57564534d.jpg",
+        "matched_split": "valid",
+        "trigger_filepath": "data/external/textileclass7/train/Polyester/IMG_20260410_102946_jpg.rf.63693c9fdee325a775416df4de6be39c.jpg",
+        "dhash_dist": 0,
+        "thumb64_mae": 0.576
+      },
+      {
+        "dropped_group_id": "tc7:synthetic:IMG_20260410_103035_jpg",
+        "dropped_split": "train",
+        "matched_filepath": "data/external/textileclass7/valid/Polyester/8c860b11-c793-47a8-8d8d-ec690f2bf178_jpg.rf.1d962d55452f1791b8eec630a7131763.jpg",
+        "matched_split": "valid",
+        "trigger_filepath": "data/external/textileclass7/train/Polyester/IMG_20260410_103035_jpg.rf.23f4beec5ade5eec4685d8c2cbb9759d.jpg",
+        "dhash_dist": 1,
+        "thumb64_mae": 0.487
+      },
+      {
+        "dropped_group_id": "tc7:synthetic:IMG_20260410_103517_jpg",
+        "dropped_split": "train",
+        "matched_filepath": "data/external/textileclass7/valid/Polyester/4d74bc48-320b-4bdc-ae4a-913a9ae0de61_jpg.rf.04f3fb6f5fdfe9147d433a18e4c9df2a.jpg",
+        "matched_split": "valid",
+        "trigger_filepath": "data/external/textileclass7/train/Polyester/IMG_20260410_103517_jpg.rf.f95997bd545410b96fe9ebe4ab4a36a0.jpg",
+        "dhash_dist": 0,
+        "thumb64_mae": 0.578
+      },
+      {
+        "dropped_group_id": "tc7:synthetic:IMG_20260410_105500_jpg",
+        "dropped_split": "train",
+        "matched_filepath": "data/external/textileclass7/test/Polyester/fabe03f9-e3e2-42db-8f61-2a83ed266521_jpg.rf.f534a327639ba1bcdae3259e411b072c.jpg",
+        "matched_split": "test_phone",
+        "trigger_filepath": "data/external/textileclass7/train/Polyester/IMG_20260410_105500_jpg.rf.0d16f1dcdfcdf017da1a97ed927343bd.jpg",
+        "dhash_dist": 0,
+        "thumb64_mae": 0.718
+      }
+    ]
+  },
+  "skipped_non_image_or_corrupt_count": 6,
+  "skipped_non_image_or_corrupt": [
+    {
+      "filepath": "data/raw/kaggle_four_fibers/cotton/kaggle_biodegradable_fabrics/LICENSE_AND_ATTRIBUTION.txt",
+      "reason": "non_image_extension"
+    },
+    {
+      "filepath": "data/raw/kaggle_four_fibers/cotton/kaggle_microscope_images_of_fabric/LICENSE_AND_ATTRIBUTION.txt",
+      "reason": "non_image_extension"
+    },
+    {
+      "filepath": "data/raw/kaggle_four_fibers/jute/kaggle_biodegradable_fabrics/LICENSE_AND_ATTRIBUTION.txt",
+      "reason": "non_image_extension"
+    },
+    {
+      "filepath": "data/raw/kaggle_four_fibers/synthetic/kaggle_fabric_fiber_composition_micro/LICENSE_AND_ATTRIBUTION.txt",
+      "reason": "non_image_extension"
+    },
+    {
+      "filepath": "data/raw/kaggle_four_fibers/synthetic/kaggle_microscope_images_of_fabric/LICENSE_AND_ATTRIBUTION.txt",
+      "reason": "non_image_extension"
+    },
+    {
+      "filepath": "data/raw/kaggle_four_fibers/wool/kaggle_biodegradable_fabrics/LICENSE_AND_ATTRIBUTION.txt",
+      "reason": "non_image_extension"
+    }
+  ],
+  "textileclass7_ood_excluded": {
+    "counts_by_split_class": {
+      "train/Cotton MIxed": 837,
+      "train/Denim": 837,
+      "train/Silk": 609,
+      "train/Viscose": 780,
+      "valid/Cotton MIxed": 59,
+      "valid/Denim": 59,
+      "valid/Silk": 44,
+      "valid/Viscose": 56,
+      "test/Cotton MIxed": 60,
+      "test/Denim": 60,
+      "test/Silk": 43,
+      "test/Viscose": 56
+    },
+    "sample_paths": {
+      "train/Cotton MIxed": [
+        "data/external/textileclass7/train/Cotton MIxed/IMG-20260609-WA0043_jpg.rf.25900a64f386d5a08a08672998a90b20.jpg",
+        "data/external/textileclass7/train/Cotton MIxed/IMG-20260609-WA0043_jpg.rf.ca95c4ce14c56c69c9fdf99ba56c8523.jpg",
+        "data/external/textileclass7/train/Cotton MIxed/IMG-20260609-WA0043_jpg.rf.e739323505c378a1044409e0fbaa3e0a.jpg",
+        "data/external/textileclass7/train/Cotton MIxed/IMG-20260609-WA0044_jpg.rf.4028a9020259e983347de0e5b0085539.jpg",
+        "data/external/textileclass7/train/Cotton MIxed/IMG-20260609-WA0044_jpg.rf.73f0539fb52b3af5fce558c701bad13a.jpg"
+      ],
+      "train/Denim": [
+        "data/external/textileclass7/train/Denim/IMG-20260609-WA0067_jpg.rf.4f77eb8b88933b8288da109ec92baffa.jpg",
+        "data/external/textileclass7/train/Denim/IMG-20260609-WA0067_jpg.rf.83da679a3ac15d1358c767f268159588.jpg",
+        "data/external/textileclass7/train/Denim/IMG-20260609-WA0067_jpg.rf.bc5062d65a2588d9f8ff68058874a78d.jpg",
+        "data/external/textileclass7/train/Denim/IMG-20260609-WA0068_jpg.rf.0a19fe23b5885424195df9cf17cea2a9.jpg",
+        "data/external/textileclass7/train/Denim/IMG-20260609-WA0068_jpg.rf.28017d7c5e1db882a8a198b6303dcae0.jpg"
+      ],
+      "train/Silk": [
+        "data/external/textileclass7/train/Silk/8e401301-9b7e-400e-8efb-e16e275e4ae2_jpg.rf.3b5914ac73bff412f069b88cd2871898.jpg",
+        "data/external/textileclass7/train/Silk/8e401301-9b7e-400e-8efb-e16e275e4ae2_jpg.rf.3c9fb2b9b2bb185c5d8a815794df3808.jpg",
+        "data/external/textileclass7/train/Silk/8e401301-9b7e-400e-8efb-e16e275e4ae2_jpg.rf.f1c43c84619fcd319bbd7fb7424d9cd4.jpg",
+        "data/external/textileclass7/train/Silk/IMG-20260609-WA0177_jpg.rf.a13aaeff9f000400c5ba6108ebbf98b7.jpg",
+        "data/external/textileclass7/train/Silk/IMG-20260609-WA0177_jpg.rf.b45466084c765519ff929be9245327d2.jpg"
+      ],
+      "train/Viscose": [
+        "data/external/textileclass7/train/Viscose/IMG-20260609-WA0001_jpg.rf.0f94f580d36f4b423ccc308c62794f6c.jpg",
+        "data/external/textileclass7/train/Viscose/IMG-20260609-WA0001_jpg.rf.a18cb414ae354469ddef7dab8bdec0fb.jpg",
+        "data/external/textileclass7/train/Viscose/IMG-20260609-WA0001_jpg.rf.eeddd10b921371c69b5155d72be5ca14.jpg",
+        "data/external/textileclass7/train/Viscose/IMG-20260609-WA0002_jpg.rf.07ee9f0d7020502d7d61e8887510339e.jpg",
+        "data/external/textileclass7/train/Viscose/IMG-20260609-WA0002_jpg.rf.577b8d318c225c2a60534907731d301a.jpg"
+      ],
+      "valid/Cotton MIxed": [
+        "data/external/textileclass7/valid/Cotton MIxed/IMG-20260609-WA0057_jpg.rf.c95fcb5356b7802421410905de20ec1d.jpg",
+        "data/external/textileclass7/valid/Cotton MIxed/IMG-20260609-WA0125_jpg.rf.6a6235b5553caafdd82cff181f36b897.jpg",
+        "data/external/textileclass7/valid/Cotton MIxed/IMG-20260609-WA0130_jpg.rf.3e6438a95c17810b175b07f712043384.jpg",
+        "data/external/textileclass7/valid/Cotton MIxed/IMG-20260609-WA0134_jpg.rf.eee508fd3da5f938062c92998bb328cf.jpg",
+        "data/external/textileclass7/valid/Cotton MIxed/IMG-20260609-WA0145_jpg.rf.20f75d9300fdaebd482a4078e40ffa85.jpg"
+      ],
+      "valid/Denim": [
+        "data/external/textileclass7/valid/Denim/IMG-20260609-WA0089_jpg.rf.6fb9dd45693073abee2d7fbf69d670b6.jpg",
+        "data/external/textileclass7/valid/Denim/IMG-20260609-WA0101_jpg.rf.449f81565f58eced29ab0c9752fc568f.jpg",
+        "data/external/textileclass7/valid/Denim/IMG-20260609-WA0102_jpg.rf.8174d92fd7b67ce5965fb918238e10e5.jpg",
+        "data/external/textileclass7/valid/Denim/IMG-20260609-WA0105_jpg.rf.d3d59f898678363e35ccaebb2c0bb881.jpg",
+        "data/external/textileclass7/valid/Denim/IMG-20260609-WA0112_jpg.rf.c3a4f6f407e41dc9819ad3fa6d57318b.jpg"
+      ],
+      "valid/Silk": [
+        "data/external/textileclass7/valid/Silk/IMG-20260609-WA0194_jpg.rf.eaeb757de7c5cfb3d6e0c8e1d2f89684.jpg",
+        "data/external/textileclass7/valid/Silk/IMG-20260609-WA0196_jpg.rf.14457ce5d007cda709836c7d1db45b9b.jpg",
+        "data/external/textileclass7/valid/Silk/IMG20260603171555_jpg.rf.834ec5c701bc5be3daaa3eae24bd2549.jpg",
+        "data/external/textileclass7/valid/Silk/IMG20260603171606_jpg.rf.3c8a6e4f3172d91a066239e3bd4182d2.jpg",
+        "data/external/textileclass7/valid/Silk/IMG20260603171700_jpg.rf.0c9fa61f9f7383470a142120b5276a53.jpg"
+      ],
+      "valid/Viscose": [
+        "data/external/textileclass7/valid/Viscose/IMG-20260609-WA0023_jpg.rf.7876ee806b889da9cb117efc833735aa.jpg",
+        "data/external/textileclass7/valid/Viscose/IMG-20260609-WA0025_jpg.rf.419a26323bb7194465c4c9fb06c48ea6.jpg",
+        "data/external/textileclass7/valid/Viscose/IMG-20260609-WA0031-1-_jpg.rf.a6bf3154b5f6fa2397e9790434749873.jpg",
+        "data/external/textileclass7/valid/Viscose/IMG-20260609-WA0045_jpg.rf.6e718b0ca2ad7ebd182a1d22142b3ab5.jpg",
+        "data/external/textileclass7/valid/Viscose/IMG-20260609-WA0046_jpg.rf.a4511742ae30546f2d1044fecd26015d.jpg"
+      ],
+      "test/Cotton MIxed": [
+        "data/external/textileclass7/test/Cotton MIxed/IMG-20260609-WA0035_jpg.rf.22e4f91807d3f314edb5b95a159c398b.jpg",
+        "data/external/textileclass7/test/Cotton MIxed/IMG-20260609-WA0076_jpg.rf.a06efb7bf1f4afe5e78ba45f83699c18.jpg",
+        "data/external/textileclass7/test/Cotton MIxed/IMG-20260609-WA0116_jpg.rf.bea3652d6afcaf5fcbb3e7294977d51a.jpg",
+        "data/external/textileclass7/test/Cotton MIxed/IMG-20260609-WA0132_jpg.rf.4ead5cd807701689650f6003801936e7.jpg",
+        "data/external/textileclass7/test/Cotton MIxed/IMG-20260609-WA0142_jpg.rf.ed27afd98cf9ddc7ab89a2a0067376aa.jpg"
+      ],
+      "test/Denim": [
+        "data/external/textileclass7/test/Denim/IMG-20260609-WA0066_jpg.rf.cca509b4975febc05024ed81db6897ab.jpg",
+        "data/external/textileclass7/test/Denim/IMG-20260609-WA0071_jpg.rf.a7fa2cea57ce72b9cb2e731b9215cf71.jpg",
+        "data/external/textileclass7/test/Denim/IMG-20260609-WA0077_jpg.rf.7a200fce483a7b3aab473dffde5b142e.jpg",
+        "data/external/textileclass7/test/Denim/IMG-20260609-WA0084_jpg.rf.493e022544ca18f90fb6e3b84ecd2d60.jpg",
+        "data/external/textileclass7/test/Denim/IMG-20260609-WA0106_jpg.rf.3289eac66e855c5883170f4b99c29bb8.jpg"
+      ],
+      "test/Silk": [
+        "data/external/textileclass7/test/Silk/IMG-20260609-WA0179_jpg.rf.445c9234e00c5219710d0f1c4c3994e0.jpg",
+        "data/external/textileclass7/test/Silk/IMG-20260609-WA0195_jpg.rf.32aa259cdd4179492ea0037e98edf8dd.jpg",
+        "data/external/textileclass7/test/Silk/IMG20260603171455_jpg.rf.d71738d57d715ba4315e7dd05362bcc7.jpg",
+        "data/external/textileclass7/test/Silk/IMG20260603173722_jpg.rf.6a764de018c951d7c9b1252c67ff9254.jpg",
+        "data/external/textileclass7/test/Silk/IMG20260603174252_jpg.rf.81be4bf38e7e06dbc2efa8d05b8337c7.jpg"
+      ],
+      "test/Viscose": [
+        "data/external/textileclass7/test/Viscose/IMG-20260609-WA0000_jpg.rf.65c68f9f17039ceba5c7a9dc5a9f3c73.jpg",
+        "data/external/textileclass7/test/Viscose/IMG-20260609-WA0005_jpg.rf.4c62faabd8840eb297d88fdd2f2d6359.jpg",
+        "data/external/textileclass7/test/Viscose/IMG-20260609-WA0024_jpg.rf.9cb01f027c23c89933c749a00a3739ab.jpg",
+        "data/external/textileclass7/test/Viscose/IMG-20260609-WA0029-1-_jpg.rf.7b13dd9899a1df0a0a083955812b9ab0.jpg",
+        "data/external/textileclass7/test/Viscose/IMG-20260609-WA0038_jpg.rf.7e67d9568cdf7151f84ce3669b1f93e7.jpg"
+      ]
+    }
+  },
+  "exported_demo_samples": [
+    {
+      "demo_filename": "cotton_test_phone_01.jpg",
+      "source_image_id": "fiber_00132",
+      "source_filepath": "data/external/textileclass7/test/Cotton/IMG20260523123801_jpg.rf.3f9d190dbabf9c60743670a779158363.jpg",
+      "label": "cotton",
+      "split": "test_phone",
+      "md5": "9f8ae3c1bbb565e72303498e8a0a87b1"
+    },
+    {
+      "demo_filename": "cotton_test_phone_02.jpg",
+      "source_image_id": "fiber_00191",
+      "source_filepath": "data/external/textileclass7/test/Cotton/IMG_5928_result_jpg.rf.d05dfee28383eb94ad362ee2a827a80e.jpg",
+      "label": "cotton",
+      "split": "test_phone",
+      "md5": "a4042c3cc315157327eab6a46a0f80a5"
+    },
+    {
+      "demo_filename": "jute_test_phone_01.jpg",
+      "source_image_id": "fiber_00192",
+      "source_filepath": "data/raw/user_jute_macros/session_20261130_1832_landscape/WhatsApp Image 2026-11-30 at 6.32.51 PM.jpeg",
+      "label": "jute",
+      "split": "test_phone",
+      "md5": "ffbf5e17874ac27742cd72b5d8267928"
+    },
+    {
+      "demo_filename": "jute_test_phone_02.jpg",
+      "source_image_id": "fiber_00195",
+      "source_filepath": "data/raw/user_jute_macros/session_20261130_1832_landscape/WhatsApp Image 2026-11-30 at 6.32.54 PM.jpeg",
+      "label": "jute",
+      "split": "test_phone",
+      "md5": "8e06641c42c44e2f447e41f17ab3fe83"
+    },
+    {
+      "demo_filename": "synthetic_test_phone_01.jpg",
+      "source_image_id": "fiber_00237",
+      "source_filepath": "data/external/textileclass7/test/Polyester/IMG_20260527_130034_jpg.rf.58d2d323e61adef52af949f51e353571.jpg",
+      "label": "synthetic",
+      "split": "test_phone",
+      "md5": "19c804c54a16ca6dfd5651ee05655987"
+    },
+    {
+      "demo_filename": "synthetic_test_phone_02.jpg",
+      "source_image_id": "fiber_00213",
+      "source_filepath": "data/external/textileclass7/test/Polyester/IMG20260603175713_jpg.rf.6bf8c7bea4ecd87c9f32f24cf81bd37c.jpg",
+      "label": "synthetic",
+      "split": "test_phone",
+      "md5": "a197ea722c89ded45e65dbeb88b8ede2"
+    },
+    {
+      "demo_filename": "wool_test_phone_01.jpg",
+      "source_image_id": "fiber_00252",
+      "source_filepath": "data/external/textileclass7/test/Wool/IMG-20260609-WA0021_jpg.rf.656679b7379d203fef8f75a05fd6b7e0.jpg",
+      "label": "wool",
+      "split": "test_phone",
+      "md5": "298701da9430463b79b555cb64225d32"
+    },
+    {
+      "demo_filename": "wool_test_phone_02.jpg",
+      "source_image_id": "fiber_00309",
+      "source_filepath": "data/external/textileclass7/test/Wool/IMG_20260601_203747_jpg.rf.6422a1565f602eb873477aebff318036.jpg",
+      "label": "wool",
+      "split": "test_phone",
+      "md5": "ebffb2b0a824d4391297c0da950900df"
+    }
+  ]
+}

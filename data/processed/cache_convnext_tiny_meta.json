@@ -1,0 +1,22 @@
+{
+  "key": "convnext_tiny",
+  "display_name": "ConvNeXt-Tiny",
+  "timm_name": "convnext_tiny.fb_in22k",
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "input_size": [
+    3,
+    224,
+    224
+  ],
+  "num_features": 768,
+  "extraction_seconds": 93.31
+}

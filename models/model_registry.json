@@ -1,0 +1,27 @@
+{
+  "default_confidence_threshold": 0.7,
+  "classes": [
+    "cotton",
+    "jute",
+    "synthetic",
+    "wool"
+  ],
+  "primary": {
+    "name": "ViT-B/16 (MLP Head)",
+    "backbone": "vit_base_patch16_224.augreg_in21k_ft_in1k",
+    "checkpoint": "primary_vit_b16.pt",
+    "best_epoch": 16,
+    "train_seconds": 7.26
+  },
+  "backup": {
+    "name": "EfficientNet-B0 (Top-Stage Fine-Tuned)",
+    "backbone": "efficientnet_b0",
+    "checkpoint": "backup_efficientnet_b0.pt",
+    "best_epoch": 8,
+    "train_seconds": 557.21
+  },
+  "classical_baseline": {
+    "name": "Handcrafted + RandomForest",
+    "checkpoint": "baseline_random_forest.joblib"
+  }
+}

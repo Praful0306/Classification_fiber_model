@@ -1,0 +1,14 @@
+{
+  "id": "kaggle-user/textile-fiber-classification-4class-benchmark",
+  "title": "Textile Fiber Classification 4-Class ViT & CNN Benchmark",
+  "code_file": "fiber_classification_kaggle.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

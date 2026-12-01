@@ -1,0 +1,345 @@
+"""FastAPI inference and evaluation metrics service for 4-class textile fiber classification."""
+
+from __future__ import annotations
+
+import base64
+import io
+import logging
+import sys
+import threading
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from PIL import Image, ImageOps, UnidentifiedImageError
+from pydantic import BaseModel, Field, ValidationError
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.ml.common import (
+    DEFAULT_CONFIDENCE_THRESHOLD,
+    MODELS_DIR,
+    REPORTS_DIR,
+    load_json,
+)
+from src.ml.explain import overlay_to_png_bytes
+from src.ml.predictor import FiberPredictor
+
+logger = logging.getLogger(__name__)
+
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
+ModelChoice = Literal["primary", "backup", "both"]
+
+_predictor_lock = threading.Lock()
+_predictor_instance: FiberPredictor | None = None
+
+
+def get_predictor() -> FiberPredictor:
+    """Return a cached thread-safe FiberPredictor singleton."""
+    global _predictor_instance
+    if _predictor_instance is None:
+        with _predictor_lock:
+            if _predictor_instance is None:
+                _predictor_instance = FiberPredictor(
+                    models_dir=MODELS_DIR,
+                    confidence_threshold=DEFAULT_CONFIDENCE_THRESHOLD,
+                    device="cpu",
+                )
+    return _predictor_instance
+
+
+class WoolBinaryResult(BaseModel):
+    """Binary Wool vs Not-Wool classification summary."""
+
+    wool_probability: float
+    not_wool_probability: float
+    predicted_binary: Literal["Wool", "Not-Wool", "Uncertain"]
+
+
+class ModelInferenceResult(BaseModel):
+    """Single-model inference output."""
+
+    model_used: Literal["primary", "backup"]
+    backbone: str
+    predicted_class: str
+    raw_top_class: str
+    confidence: float
+    threshold: float
+    is_uncertain: bool
+    probabilities: dict[str, float]
+    wool_vs_not_wool: WoolBinaryResult
+    gradcam_base64: str | None = None
+    inference_ms: float
+    explain_ms: float | None = None
+
+
+class BackupComparisonResult(ModelInferenceResult):
+    """Backup model result paired with agreement against the primary model."""
+
+    agreement: bool
+
+
+class PredictResponse(ModelInferenceResult):
+    """Strict /predict JSON response schema."""
+
+    backup_comparison: BackupComparisonResult | None = None
+
+
+class HealthResponse(BaseModel):
+    """Strict /health JSON response schema."""
+
+    status: Literal["ok"]
+    loaded_models: list[str]
+    model_details: dict[str, Any]
+    classes: list[str]
+    default_threshold: float
+    device: str
+
+
+class PredictParams(BaseModel):
+    """Validated prediction parameters supporting query and multipart form overrides."""
+
+    model_choice: ModelChoice = "primary"
+    threshold: float = Field(default=DEFAULT_CONFIDENCE_THRESHOLD, ge=0.1, le=0.9999)
+    include_gradcam: bool = True
+
+
+def _parse_bool(value: Any, default: bool) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text in {"1", "true", "yes", "on"}:
+        return True
+    if text in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"Invalid boolean value: {value!r}")
+
+
+async def _resolve_predict_params(
+    request: Request,
+    model_choice: ModelChoice | None,
+    threshold: float | None,
+    include_gradcam: bool | None,
+) -> PredictParams:
+    """Resolve prediction params from query parameters with multipart form fallback."""
+    form_data: dict[str, Any] = {}
+    content_type = request.headers.get("content-type", "")
+    if "multipart/form-data" in content_type or "application/x-www-form-urlencoded" in content_type:
+        try:
+            form = await request.form()
+            for key in ("model_choice", "threshold", "include_gradcam"):
+                if key in form and isinstance(form[key], str):
+                    form_data[key] = form[key]
+        except (RuntimeError, ValueError):  # pragma: no cover - defensive guard
+            form_data = {}
+
+    raw_model = model_choice if model_choice is not None else form_data.get("model_choice", "primary")
+    raw_threshold = (
+        threshold if threshold is not None else form_data.get("threshold", DEFAULT_CONFIDENCE_THRESHOLD)
+    )
+    raw_gradcam = include_gradcam if include_gradcam is not None else form_data.get("include_gradcam", True)
+
+    try:
+        parsed_gradcam = _parse_bool(raw_gradcam, default=True)
+        return PredictParams(
+            model_choice=raw_model,  # type: ignore[arg-type]
+            threshold=float(raw_threshold),
+            include_gradcam=parsed_gradcam,
+        )
+    except (ValidationError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid prediction parameters: {exc}") from exc
+
+
+def _decode_and_validate_image(raw_bytes: bytes) -> Image.Image:
+    """Safely verify size and decode an uploaded image into RGB PIL format."""
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(raw_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Uploaded file exceeds maximum allowed size of {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
+        )
+
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as probe:
+            probe.verify()
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            transposed = ImageOps.exif_transpose(img)
+            rgb = transposed.convert("RGB")
+            if rgb.width < 1 or rgb.height < 1:
+                raise ValueError("Image has zero dimension.")
+            return rgb
+    except HTTPException:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid or corrupt image file: {exc}") from exc
+
+
+def _format_single_result(
+    raw_result: dict[str, Any],
+    model_used: Literal["primary", "backup"],
+) -> dict[str, Any]:
+    """Convert FiberPredictor dict into API schema dict with base64 PNG Grad-CAM."""
+    gradcam_data_url: str | None = None
+    explain_ms: float | None = None
+    if "explain" in raw_result:
+        png_bytes = overlay_to_png_bytes(raw_result["explain"]["overlay_rgb"])
+        b64 = base64.b64encode(png_bytes).decode("ascii")
+        gradcam_data_url = f"data:image/png;base64,{b64}"
+        explain_ms = float(raw_result["explain"]["explain_ms"])
+
+    return {
+        "model_used": model_used,
+        "backbone": str(raw_result["backbone"]),
+        "predicted_class": str(raw_result["predicted_label"]),
+        "raw_top_class": str(raw_result["raw_top_class"]),
+        "confidence": float(raw_result["confidence"]),
+        "threshold": float(raw_result["threshold"]),
+        "is_uncertain": bool(raw_result["is_uncertain"]),
+        "probabilities": {str(k): float(v) for k, v in raw_result["probabilities"].items()},
+        "wool_vs_not_wool": raw_result["wool_vs_not_wool"],
+        "gradcam_base64": gradcam_data_url,
+        "inference_ms": float(raw_result["inference_ms"]),
+        "explain_ms": explain_ms,
+    }
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Preload model checkpoints cleanly on server startup."""
+    get_predictor()
+    yield
+
+
+app = FastAPI(
+    title="FiberVision AI Inference API",
+    description="4-class textile fiber classification (Cotton, Jute, Synthetic, Wool) with Grad-CAM explainability.",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health", response_model=HealthResponse)
+def health_check() -> HealthResponse:
+    """Return loaded model availability, class list, and confidence threshold."""
+    predictor = get_predictor()
+    model_details = {
+        key: predictor.registry[key]
+        for key in predictor.models
+        if key in predictor.registry
+    }
+    return HealthResponse(
+        status="ok",
+        loaded_models=list(predictor.models.keys()),
+        model_details=model_details,
+        classes=list(predictor.classes),
+        default_threshold=float(predictor.confidence_threshold),
+        device=str(predictor.device),
+    )
+
+
+@app.post("/predict", response_model=PredictResponse)
+async def predict_fiber(
+    request: Request,
+    file: Annotated[
+        UploadFile,
+        File(description="Image file (PNG, JPG, JPEG, WEBP) <= 15 MB"),
+    ],
+    model_choice: Annotated[
+        ModelChoice | None,
+        Query(
+            description="Model selection: 'primary' (ViT-B/16), 'backup' (EfficientNet-B0), or 'both'.",
+        ),
+    ] = None,
+    threshold: Annotated[
+        float | None,
+        Query(
+            ge=0.1,
+            le=0.9999,
+            description="Confidence threshold below which predictions return 'Not Sure / Low Confidence'.",
+        ),
+    ] = None,
+    include_gradcam: Annotated[
+        bool | None,
+        Query(
+            description="Whether to compute and return a base64 PNG Grad-CAM overlay.",
+        ),
+    ] = None,
+) -> PredictResponse:
+    """Classify an uploaded textile fiber image using exact training preprocessing."""
+    params = await _resolve_predict_params(request, model_choice, threshold, include_gradcam)
+
+    try:
+        raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    except Exception as exc:  # pragma: no cover - stream read edge case
+        raise HTTPException(status_code=400, detail=f"Failed to read uploaded file: {exc}") from exc
+
+    pil_img = _decode_and_validate_image(raw_bytes)
+    predictor = get_predictor()
+
+    if params.model_choice == "both":
+        primary_raw = predictor.predict_image(
+            pil_img,
+            model_key="primary",
+            threshold=params.threshold,
+            return_explain=params.include_gradcam,
+        )
+        backup_raw = predictor.predict_image(
+            pil_img,
+            model_key="backup",
+            threshold=params.threshold,
+            return_explain=params.include_gradcam,
+        )
+        primary_fmt = _format_single_result(primary_raw, "primary")
+        backup_fmt = _format_single_result(backup_raw, "backup")
+        backup_fmt["agreement"] = (
+            primary_fmt["predicted_class"] == backup_fmt["predicted_class"]
+        )
+        return PredictResponse(
+            **primary_fmt,
+            backup_comparison=BackupComparisonResult(**backup_fmt),
+        )
+
+    model_key: Literal["primary", "backup"] = params.model_choice
+    if model_key not in predictor.models:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Requested model '{model_key}' is not loaded. Available: {list(predictor.models)}",
+        )
+
+    raw_res = predictor.predict_image(
+        pil_img,
+        model_key=model_key,
+        threshold=params.threshold,
+        return_explain=params.include_gradcam,
+    )
+    return PredictResponse(**_format_single_result(raw_res, model_key))
+
+
+@app.get("/metrics")
+def get_metrics() -> dict[str, Any]:
+    """Serve evaluation metrics, 5-fold CV baselines, and dataset audit summaries."""
+    required_files = {
+        "metrics_summary": REPORTS_DIR / "metrics_summary.json",
+        "cv_baselines_summary": REPORTS_DIR / "cv_baselines_summary.json",
+        "data_audit": REPORTS_DIR / "data_audit.json",
+    }
+    payload: dict[str, Any] = {}
+    for key, path in required_files.items():
+        if not path.exists():
+            raise HTTPException(status_code=404, detail=f"Missing report artifact: {path.name}")
+        payload[key] = load_json(path)
+    return payload

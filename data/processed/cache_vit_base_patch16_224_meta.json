@@ -1,0 +1,22 @@
+{
+  "key": "vit_base_patch16_224",
+  "display_name": "ViT-B/16",
+  "timm_name": "vit_base_patch16_224.augreg_in21k_ft_in1k",
+  "mean": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "std": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "input_size": [
+    3,
+    224,
+    224
+  ],
+  "num_features": 768,
+  "extraction_seconds": 256.98
+}

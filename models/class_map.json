@@ -1,0 +1,20 @@
+{
+  "classes": [
+    "cotton",
+    "jute",
+    "synthetic",
+    "wool"
+  ],
+  "class_to_idx": {
+    "cotton": 0,
+    "jute": 1,
+    "synthetic": 2,
+    "wool": 3
+  },
+  "idx_to_class": {
+    "0": "cotton",
+    "1": "jute",
+    "2": "synthetic",
+    "3": "wool"
+  }
+}

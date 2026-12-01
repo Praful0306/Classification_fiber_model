@@ -1,0 +1,24 @@
+# Python caches & environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Raw/external datasets & large feature caches
+data/raw/
+data/external/
+data/processed/cache_*.npz
+
+# Oversized local monolith binaries (>100 MB exceeds GitHub limit)
+# primary_vit_b16_head.pt (0.78 MB) & backup_efficientnet_b0.pt (16.8 MB) ARE tracked in Git.
+models/primary_vit_b16.pt
+models/baseline_random_forest.joblib
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+*.log
