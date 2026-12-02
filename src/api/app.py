@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError
@@ -21,18 +21,26 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.ml.common import (
+    CLASSES,
     DEFAULT_CONFIDENCE_THRESHOLD,
     MODELS_DIR,
     REPORTS_DIR,
     load_json,
 )
 from src.ml.explain import overlay_to_png_bytes
+from src.ml.feedback_store import (
+    DEFAULT_FEEDBACK_DIR,
+    get_feedback_summary,
+    save_feedback,
+)
 from src.ml.predictor import FiberPredictor
 
 logger = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
 ModelChoice = Literal["primary", "backup", "both"]
+FiberLabel = Literal["cotton", "jute", "synthetic", "wool"]
+FEEDBACK_DIR = DEFAULT_FEEDBACK_DIR
 
 _predictor_lock = threading.Lock()
 _predictor_instance: FiberPredictor | None = None
@@ -98,6 +106,47 @@ class HealthResponse(BaseModel):
     classes: list[str]
     default_threshold: float
     device: str
+
+
+class FeedbackSaveResponse(BaseModel):
+    """Strict POST /feedback JSON response schema."""
+
+    status: Literal["saved"] = "saved"
+    feedback_id: str
+    md5: str
+    is_correct: bool
+    true_label: FiberLabel
+    total_feedback_count: int
+    saved_image_path: str
+
+
+class FeedbackRecord(BaseModel):
+    """Single active-learning feedback log entry."""
+
+    feedback_id: str
+    timestamp_utc: str
+    md5: str
+    image_path: str
+    model_used: str
+    predicted_class: str
+    raw_top_class: str
+    confidence: float
+    is_uncertain: bool
+    true_label: FiberLabel
+    is_correct: bool
+    user_note: str
+    retrain_status: str
+
+
+class FeedbackSummaryResponse(BaseModel):
+    """Strict GET /feedback/summary JSON response schema."""
+
+    total_count: int
+    confirmed_correct: int
+    corrected_mistakes: int
+    per_true_label: dict[str, int]
+    ready_for_retrain: int
+    recent_records: list[FeedbackRecord]
 
 
 class PredictParams(BaseModel):
@@ -343,3 +392,53 @@ def get_metrics() -> dict[str, Any]:
             raise HTTPException(status_code=404, detail=f"Missing report artifact: {path.name}")
         payload[key] = load_json(path)
     return payload
+
+
+@app.post("/feedback", response_model=FeedbackSaveResponse)
+async def submit_feedback(
+    file: Annotated[
+        UploadFile,
+        File(description="Fabric image file (PNG, JPG, JPEG, WEBP) <= 15 MB"),
+    ],
+    model_used: Annotated[str, Form(...)],
+    predicted_class: Annotated[str, Form(...)],
+    raw_top_class: Annotated[str, Form(...)],
+    confidence: Annotated[float, Form(ge=0.0, le=1.0)],
+    is_uncertain: Annotated[bool, Form(...)],
+    true_label: Annotated[str, Form(...)],
+    user_note: Annotated[str, Form()] = "",
+) -> FeedbackSaveResponse:
+    """Save an active-learning confirmation or label correction for retraining."""
+    true_label_norm = true_label.strip().lower()
+    if true_label_norm not in CLASSES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid true_label {true_label!r}. Must be one of {CLASSES}.",
+        )
+
+    try:
+        raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    except Exception as exc:  # pragma: no cover - stream read edge case
+        raise HTTPException(status_code=400, detail=f"Failed to read uploaded file: {exc}") from exc
+
+    _decode_and_validate_image(raw_bytes)
+
+    saved = save_feedback(
+        image_bytes_or_pil=raw_bytes,
+        model_used=model_used,
+        predicted_class=predicted_class,
+        raw_top_class=raw_top_class,
+        confidence=confidence,
+        is_uncertain=is_uncertain,
+        true_label=true_label_norm,
+        user_note=user_note,
+        feedback_dir=FEEDBACK_DIR,
+    )
+    return FeedbackSaveResponse(**saved)
+
+
+@app.get("/feedback/summary", response_model=FeedbackSummaryResponse)
+def feedback_summary() -> FeedbackSummaryResponse:
+    """Return active-learning feedback queue summary and recent logged samples."""
+    summary = get_feedback_summary(feedback_dir=FEEDBACK_DIR)
+    return FeedbackSummaryResponse(**summary)

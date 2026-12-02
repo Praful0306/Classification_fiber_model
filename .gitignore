@@ -8,9 +8,10 @@ venv/
 .ruff_cache/
 .mypy_cache/
 
-# Raw/external datasets & large feature caches
+# Raw/external datasets, runtime feedback & large feature caches
 data/raw/
 data/external/
+data/feedback/
 data/processed/cache_*.npz
 
 # Oversized local monolith binaries (>100 MB exceeds GitHub limit)

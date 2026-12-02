@@ -1,20 +1,30 @@
-"""FastAPI endpoint tests and Streamlit AppTest smoke tests."""
+"""FastAPI endpoint tests, feedback store unit tests, and Streamlit AppTest tests."""
 
 from __future__ import annotations
 
 import base64
 import io
+from pathlib import Path
 
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 from streamlit.testing.v1 import AppTest
 
-from src.api.app import app, get_predictor
+import src.api.app as api_app
 from src.ml.common import CLASSES, DEFAULT_IMAGE_SIZE, PROJECT_ROOT
+from src.ml.feedback_store import (
+    FEEDBACK_COLUMNS,
+    RETRAIN_COLUMNS,
+    export_retrain_batch,
+    get_feedback_summary,
+    save_feedback,
+)
 from src.ui.dashboard_helpers import (
     EXAMINER_QUESTIONS,
     answer_examiner_question,
+    build_fiber_description,
     load_reports,
 )
 
@@ -25,8 +35,8 @@ STREAMLIT_APP_PATH = PROJECT_ROOT / "src" / "ui" / "streamlit_app.py"
 @pytest.fixture(scope="module")
 def client() -> TestClient:
     """Return FastAPI TestClient with preloaded models."""
-    get_predictor()
-    with TestClient(app) as tc:
+    api_app.get_predictor()
+    with TestClient(api_app.app) as tc:
         yield tc
 
 
@@ -94,7 +104,6 @@ def test_predict_both_models_query_and_form(client: TestClient) -> None:
     img_path = DEMO_DIR / "wool_test_phone_01.jpg"
     raw_bytes = img_path.read_bytes()
 
-    # Via query parameters
     resp_q = client.post(
         "/predict?model_choice=both&include_gradcam=true",
         files={"file": ("wool.jpg", raw_bytes, "image/jpeg")},
@@ -107,7 +116,6 @@ def test_predict_both_models_query_and_form(client: TestClient) -> None:
     assert isinstance(body_q["backup_comparison"]["agreement"], bool)
     assert body_q["backup_comparison"]["gradcam_base64"].startswith("data:image/png;base64,")
 
-    # Via multipart form fields with Grad-CAM disabled
     resp_f = client.post(
         "/predict",
         files={"file": ("wool.jpg", raw_bytes, "image/jpeg")},
@@ -155,7 +163,175 @@ def test_predict_rejects_invalid_and_empty_uploads_cleanly(client: TestClient) -
     assert resp_big.status_code == 400
 
 
-def test_examiner_qa_grounding() -> None:
+def test_feedback_store_save_dedup_summary_and_export(tmp_path: Path) -> None:
+    fb_dir = tmp_path / "feedback"
+    wool_bytes = (DEMO_DIR / "wool_test_phone_01.jpg").read_bytes()
+    cotton_bytes = (DEMO_DIR / "cotton_test_phone_01.jpg").read_bytes()
+
+    with pytest.raises(ValueError, match="Invalid true_label"):
+        save_feedback(
+            image_bytes_or_pil=wool_bytes,
+            model_used="primary",
+            predicted_class="wool",
+            raw_top_class="wool",
+            confidence=0.95,
+            is_uncertain=False,
+            true_label="denim",
+            feedback_dir=fb_dir,
+        )
+
+    res1 = save_feedback(
+        image_bytes_or_pil=wool_bytes,
+        model_used="primary",
+        predicted_class="wool",
+        raw_top_class="wool",
+        confidence=0.96,
+        is_uncertain=False,
+        true_label="wool",
+        user_note="clean merino knit",
+        feedback_dir=fb_dir,
+    )
+    assert res1["is_correct"] is True
+    assert res1["true_label"] == "wool"
+    assert res1["total_feedback_count"] == 1
+    assert (fb_dir / "images" / f"{res1['md5']}.jpg").exists()
+
+    # Re-submitting the same image updates cleanly without duplicating rows
+    res1_dup = save_feedback(
+        image_bytes_or_pil=wool_bytes,
+        model_used="primary",
+        predicted_class="wool",
+        raw_top_class="wool",
+        confidence=0.96,
+        is_uncertain=False,
+        true_label="synthetic",
+        user_note="corrected to synthetic",
+        feedback_dir=fb_dir,
+    )
+    assert res1_dup["feedback_id"] == res1["feedback_id"]
+    assert res1_dup["is_correct"] is False
+    assert res1_dup["total_feedback_count"] == 1
+
+    # Second distinct image (via PIL Image) increments count
+    with Image.open(io.BytesIO(cotton_bytes)) as pil_cotton:
+        res2 = save_feedback(
+            image_bytes_or_pil=pil_cotton,
+            model_used="primary",
+            predicted_class="cotton",
+            raw_top_class="cotton",
+            confidence=0.91,
+            is_uncertain=False,
+            true_label="cotton",
+            feedback_dir=fb_dir,
+        )
+    assert res2["total_feedback_count"] == 2
+
+    log_df = pd.read_csv(fb_dir / "feedback_log.csv")
+    assert list(log_df.columns) == FEEDBACK_COLUMNS
+    assert len(log_df) == 2
+
+    summary = get_feedback_summary(feedback_dir=fb_dir)
+    assert summary["total_count"] == 2
+    assert summary["confirmed_correct"] == 1
+    assert summary["corrected_mistakes"] == 1
+    assert summary["ready_for_retrain"] == 2
+    assert summary["per_true_label"] == {"cotton": 1, "jute": 0, "synthetic": 1, "wool": 0}
+    assert len(summary["recent_records"]) == 2
+
+    exported = export_retrain_batch(feedback_dir=fb_dir)
+    assert exported["exported_count"] == 2
+    retrain_df = pd.read_csv(fb_dir / "retrain_candidates.csv")
+    assert list(retrain_df.columns) == RETRAIN_COLUMNS
+    assert len(retrain_df) == 2
+
+
+def test_feedback_api_endpoints(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fb_dir = tmp_path / "api_feedback"
+    monkeypatch.setattr(api_app, "FEEDBACK_DIR", fb_dir)
+
+    wool_bytes = (DEMO_DIR / "wool_test_phone_01.jpg").read_bytes()
+    jute_bytes = (DEMO_DIR / "jute_test_phone_01.jpg").read_bytes()
+
+    resp_ok = client.post(
+        "/feedback",
+        files={"file": ("wool.jpg", wool_bytes, "image/jpeg")},
+        data={
+            "model_used": "primary",
+            "predicted_class": "wool",
+            "raw_top_class": "wool",
+            "confidence": "0.94",
+            "is_uncertain": "false",
+            "true_label": "wool",
+            "user_note": "macro wool",
+        },
+    )
+    assert resp_ok.status_code == 200
+    body_ok = resp_ok.json()
+    assert body_ok["status"] == "saved"
+    assert body_ok["is_correct"] is True
+    assert body_ok["true_label"] == "wool"
+    assert body_ok["total_feedback_count"] == 1
+
+    resp_corr = client.post(
+        "/feedback",
+        files={"file": ("jute.jpg", jute_bytes, "image/jpeg")},
+        data={
+            "model_used": "primary",
+            "predicted_class": "Not Sure / Low Confidence",
+            "raw_top_class": "cotton",
+            "confidence": "0.52",
+            "is_uncertain": "true",
+            "true_label": "jute",
+            "user_note": "coarse burlap",
+        },
+    )
+    assert resp_corr.status_code == 200
+    body_corr = resp_corr.json()
+    assert body_corr["is_correct"] is False
+    assert body_corr["true_label"] == "jute"
+    assert body_corr["total_feedback_count"] == 2
+
+    resp_invalid = client.post(
+        "/feedback",
+        files={"file": ("wool.jpg", wool_bytes, "image/jpeg")},
+        data={
+            "model_used": "primary",
+            "predicted_class": "wool",
+            "raw_top_class": "wool",
+            "confidence": "0.90",
+            "is_uncertain": "false",
+            "true_label": "silk",
+        },
+    )
+    assert resp_invalid.status_code == 422
+
+    resp_bad_img = client.post(
+        "/feedback",
+        files={"file": ("bad.jpg", b"not-an-image", "image/jpeg")},
+        data={
+            "model_used": "primary",
+            "predicted_class": "wool",
+            "raw_top_class": "wool",
+            "confidence": "0.90",
+            "is_uncertain": "false",
+            "true_label": "wool",
+        },
+    )
+    assert resp_bad_img.status_code == 400
+
+    resp_summary = client.get("/feedback/summary")
+    assert resp_summary.status_code == 200
+    summary = resp_summary.json()
+    assert summary["total_count"] == 2
+    assert summary["confirmed_correct"] == 1
+    assert summary["corrected_mistakes"] == 1
+    assert summary["ready_for_retrain"] == 2
+    assert len(summary["recent_records"]) == 2
+
+
+def test_examiner_qa_and_fiber_description_grounding() -> None:
     reports = load_reports()
     for q_key in EXAMINER_QUESTIONS:
         ans = answer_examiner_question(q_key, prediction=None, reports=reports)
@@ -163,18 +339,71 @@ def test_examiner_qa_grounding() -> None:
         assert ans["answer"]
         assert len(ans["badges"]) >= 1
 
+    desc = build_fiber_description(
+        {
+            "raw_top_class": "wool",
+            "confidence": 0.92,
+            "threshold": 0.70,
+            "is_uncertain": False,
+            "probabilities": {"wool": 0.92, "cotton": 0.04, "jute": 0.02, "synthetic": 0.02},
+        }
+    )
+    assert "Wool" in desc["title"]
+    assert "keratin" in desc["origin"].lower()
 
-def test_streamlit_app_smoke_render_and_demo_click() -> None:
+
+def test_streamlit_inspector_empty_bottom_process_and_feedback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ui_fb_dir = tmp_path / "ui_feedback"
+    monkeypatch.setenv("FIBER_FEEDBACK_DIR", str(ui_fb_dir))
+
     at = AppTest.from_file(str(STREAMLIT_APP_PATH), default_timeout=45)
     at.run()
     assert not at.exception, f"Streamlit initial render raised exception: {at.exception}"
-    assert len(at.tabs) == 3
+    assert len(at.tabs) == 2
 
-    # Trigger clicking a held-out wool sample button and ensure rerun succeeds cleanly
-    wool_btn = next(
-        (b for b in at.button if b.key == "demo_btn_wool_test_phone_01.jpg"),
-        None,
-    )
-    assert wool_btn is not None, "Expected demo_btn_wool_test_phone_01.jpg button in UI"
-    wool_btn.click().run()
-    assert not at.exception, f"Streamlit demo click raised exception: {at.exception}"
+    # Bottom section must be 100% empty before Process is clicked
+    initial_md = "\n".join(m.value for m in at.markdown)
+    assert "Help the AI learn daily" not in initial_md
+    assert "Fiber Description" not in initial_md
+    assert all(b.key != "feedback_yes_btn" for b in at.button)
+
+    # Select a held-out sample from dropdown without clicking Process yet
+    sample_box = at.selectbox(key="demo_sample_select")
+    wool_opt = next(opt for opt in sample_box.options if opt.startswith("Wool #01"))
+    sample_box.select(wool_opt).run()
+    assert not at.exception
+
+    pre_process_md = "\n".join(m.value for m in at.markdown)
+    assert "Help the AI learn daily" not in pre_process_md
+    assert "Fiber Description" not in pre_process_md
+    assert all(b.key != "feedback_yes_btn" for b in at.button)
+
+    # Click Process -> Detection, Fiber Description, and Feedback Loop appear
+    at.button(key="process_btn").click().run()
+    assert not at.exception, f"Streamlit Process click raised exception: {at.exception}"
+
+    post_process_md = "\n".join(m.value for m in at.markdown)
+    assert "Help the AI learn daily" in post_process_md
+    assert "Fiber Description" in post_process_md
+    assert "4-Class Probability Distribution" in post_process_md
+
+    yes_btn = next((b for b in at.button if b.key == "feedback_yes_btn"), None)
+    assert yes_btn is not None, "Expected feedback_yes_btn after Process click"
+    yes_btn.click().run()
+    assert not at.exception
+
+    summary = get_feedback_summary(feedback_dir=ui_fb_dir)
+    assert summary["total_count"] == 1
+    assert summary["confirmed_correct"] == 1
+    assert len(at.success) >= 1
+
+    # Selecting a different image resets processed_result so bottom returns to empty
+    cotton_opt = next(opt for opt in sample_box.options if opt.startswith("Cotton #01"))
+    at.selectbox(key="demo_sample_select").select(cotton_opt).run()
+    assert not at.exception
+    reset_md = "\n".join(m.value for m in at.markdown)
+    assert "Help the AI learn daily" not in reset_md
+    assert "Fiber Description" not in reset_md
+    assert all(b.key != "feedback_yes_btn" for b in at.button)

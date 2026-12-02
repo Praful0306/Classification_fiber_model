@@ -1,7 +1,8 @@
-"""FiberVision AI — Sleek Dark Glassmorphic Textile Fiber Examiner Dashboard."""
+"""FiberVision AI — Studio-Grade Textile Fiber Classification & Active-Learning UI."""
 
 from __future__ import annotations
 
+import hashlib
 import html
 import io
 import sys
@@ -18,17 +19,24 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.ml.common import CLASSES, DEFAULT_CONFIDENCE_THRESHOLD, MODELS_DIR
+from src.ml.feedback_store import (
+    export_retrain_batch,
+    get_feedback_summary,
+    save_feedback,
+)
 from src.ml.predictor import FiberPredictor
 from src.ui.dashboard_helpers import (
-    EXAMINER_QUESTIONS,
     FIBER_COLORS,
     FIBER_DISPLAY,
     FIGURES_DIR,
-    answer_examiner_question,
     build_cv_dataframe,
+    build_feedback_dataframe,
+    build_fiber_description,
     build_ood_dataframe,
     build_per_class_dataframe,
     build_threshold_sweep_dataframe,
+    call_fastapi_feedback,
+    call_fastapi_feedback_summary,
     call_fastapi_health,
     call_fastapi_predict,
     load_demo_catalog,
@@ -36,11 +44,19 @@ from src.ui.dashboard_helpers import (
     normalize_local_prediction,
 )
 
+NO_SAMPLE_OPTION = "— Select a held-out sample —"
+
+
+def _render_html(markup: str) -> None:
+    """Render HTML cleanly without CommonMark 4-space code-block escaping."""
+    compact = "\n".join(line.lstrip() for line in markup.splitlines() if line.strip())
+    st.markdown(compact, unsafe_allow_html=True)
+
 st.set_page_config(
-    page_title="FiberVision AI | Textile Fiber Classifier",
+    page_title="FiberVision AI | Textile Fiber Studio",
     page_icon="🔬",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 
@@ -60,312 +76,281 @@ def get_cached_reports() -> dict[str, Any]:
     return load_reports()
 
 
-def _inject_custom_css() -> None:
+def _inject_studio_css() -> None:
     st.markdown(
         """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
 
         :root {
-            --bg-obsidian: #070b14;
-            --bg-slate: #0f172a;
-            --glass-bg: rgba(15, 23, 42, 0.74);
-            --glass-border: rgba(148, 163, 184, 0.18);
-            --text-primary: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent-cyan: #38bdf8;
-            --accent-emerald: #10b981;
-            --accent-amber: #f59e0b;
-            --accent-violet: #a855f7;
+            --bg-canvas: #f8fafc;
+            --surface: #ffffff;
+            --surface-muted: #f1f5f9;
+            --border-hairline: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text-ink: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --brand-primary: #0f172a;
+            --accent-blue: #0284c7;
+            --accent-emerald: #059669;
+            --accent-amber: #d97706;
         }
 
-        html, body, [data-testid="stAppViewContainer"] {
+        html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background:
-                radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.13), transparent 36%),
-                radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.12), transparent 34%),
-                radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08), transparent 40%),
-                linear-gradient(160deg, #050811 0%, #0b1120 55%, #0f172a 100%);
-            color: var(--text-primary);
-        }
-
-        [data-testid="stSidebar"] {
-            background: rgba(8, 13, 26, 0.88);
-            backdrop-filter: blur(18px);
-            border-right: 1px solid rgba(148, 163, 184, 0.14);
+            background-color: var(--bg-canvas);
+            color: var(--text-ink);
         }
 
         [data-testid="stHeader"] {
-            background: transparent;
+            background: rgba(248, 250, 252, 0.85);
+            backdrop-filter: blur(8px);
         }
 
-        @keyframes fadeSlideUp {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+        [data-testid="stSidebar"], [data-testid="collapsedControl"] {
+            display: none !important;
         }
 
-        @keyframes barGrow {
-            from { width: 0%; }
+        .block-container {
+            max-width: 1240px;
+            padding-top: 1.5rem;
+            padding-bottom: 3rem;
         }
 
-        @keyframes pulseAmber {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.28); }
-            50% { box-shadow: 0 0 22px 2px rgba(245, 158, 11, 0.22); }
-        }
-
-        .hero-header {
-            background: linear-gradient(135deg, rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.62));
-            border: 1px solid rgba(56, 189, 248, 0.24);
-            border-radius: 18px;
-            padding: 1.35rem 1.75rem;
+        .studio-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            padding: 1.1rem 1.5rem;
             margin-bottom: 1.15rem;
-            backdrop-filter: blur(16px);
-            box-shadow: 0 18px 42px rgba(2, 6, 23, 0.45);
-            animation: fadeSlideUp 0.45s ease-out;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         }
 
-        .hero-eyebrow {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.74rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: #38bdf8;
-            margin-bottom: 0.3rem;
-        }
-
-        .hero-title {
-            font-size: 1.85rem;
+        .studio-brand {
+            font-size: 1.35rem;
             font-weight: 800;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.025em;
+            color: var(--text-ink);
             margin: 0;
-            background: linear-gradient(90deg, #f8fafc 0%, #bae6fd 60%, #c4b5fd 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            line-height: 1.2;
         }
 
-        .hero-sub {
-            color: #cbd5e1;
+        .studio-sub {
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+            margin: 0.2rem 0 0 0;
+        }
+
+        .studio-meta-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.32rem 0.72rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--surface-muted);
+            border: 1px solid var(--border-hairline);
+            color: var(--text-secondary);
+        }
+
+        .studio-card {
+            background: var(--surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            padding: 1.25rem 1.4rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            margin-bottom: 0.9rem;
+        }
+
+        .studio-card-warn {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 14px;
+            padding: 1.25rem 1.4rem;
+            box-shadow: 0 1px 3px rgba(180, 83, 9, 0.06);
+            margin-bottom: 0.9rem;
+        }
+
+        .empty-placeholder {
+            background: var(--surface);
+            border: 1.5px dashed var(--border-strong);
+            border-radius: 14px;
+            padding: 3.4rem 1.8rem;
+            text-align: center;
+            color: var(--text-muted);
             font-size: 0.94rem;
-            margin-top: 0.35rem;
-            margin-bottom: 0;
+            line-height: 1.6;
         }
 
-        .glass-card {
-            background: var(--glass-bg);
-            border: 1px solid var(--glass-border);
-            border-radius: 16px;
-            padding: 1.2rem 1.35rem;
-            backdrop-filter: blur(14px);
-            box-shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
-            transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
-            animation: fadeSlideUp 0.4s ease-out;
-            margin-bottom: 0.85rem;
-        }
-
-        .glass-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(56, 189, 248, 0.34);
-            box-shadow: 0 16px 38px rgba(2, 6, 23, 0.5);
-        }
-
-        .uncertain-card {
-            background: linear-gradient(135deg, rgba(120, 53, 15, 0.35), rgba(15, 23, 42, 0.85));
-            border: 1px solid rgba(245, 158, 11, 0.58);
-            border-radius: 16px;
-            padding: 1.2rem 1.35rem;
-            animation: fadeSlideUp 0.4s ease-out, pulseAmber 2.8s infinite;
-            margin-bottom: 0.85rem;
+        .col-heading {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.65rem;
         }
 
         .fiber-badge {
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
-            padding: 0.38rem 0.85rem;
+            padding: 0.42rem 0.95rem;
             border-radius: 999px;
             font-weight: 700;
-            font-size: 0.92rem;
-            letter-spacing: 0.02em;
+            font-size: 0.98rem;
             border: 1px solid currentColor;
         }
 
-        .pill {
-            display: inline-block;
-            padding: 0.24rem 0.65rem;
-            border-radius: 999px;
-            font-size: 0.76rem;
-            font-weight: 600;
-            font-family: 'JetBrains Mono', monospace;
-            background: rgba(30, 41, 59, 0.9);
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            color: #e2e8f0;
-            margin-right: 0.35rem;
-            margin-bottom: 0.25rem;
-        }
-
         .prob-row {
-            margin-bottom: 0.68rem;
+            margin-bottom: 0.7rem;
         }
 
         .prob-meta {
             display: flex;
             justify-content: space-between;
-            font-size: 0.86rem;
+            font-size: 0.85rem;
             font-weight: 600;
-            margin-bottom: 0.24rem;
-            color: #e2e8f0;
+            color: var(--text-ink);
+            margin-bottom: 0.25rem;
         }
 
         .prob-track {
             width: 100%;
-            height: 10px;
+            height: 8px;
             border-radius: 999px;
-            background: rgba(30, 41, 59, 0.95);
+            background: var(--surface-muted);
             overflow: hidden;
-            border: 1px solid rgba(148, 163, 184, 0.14);
         }
 
         .prob-fill {
             height: 100%;
             border-radius: 999px;
-            animation: barGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-            transition: width 0.35s ease;
         }
 
-        .kpi-card {
-            background: linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(30, 41, 59, 0.55));
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 14px;
-            padding: 1rem 1.1rem;
-            text-align: left;
-            transition: transform 0.2s ease, border-color 0.2s ease;
+        .desc-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.65rem;
+            margin-top: 0.75rem;
         }
 
-        .kpi-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(56, 189, 248, 0.4);
+        .desc-item {
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-hairline);
+            border-radius: 10px;
+            padding: 0.7rem 0.9rem;
+        }
+
+        .desc-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.2rem;
+        }
+
+        .desc-body {
+            font-size: 0.88rem;
+            color: var(--text-ink);
+            line-height: 1.5;
+        }
+
+        .kpi-tile {
+            background: var(--surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 12px;
+            padding: 0.95rem 1.1rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
         }
 
         .kpi-label {
-            font-size: 0.74rem;
+            font-size: 0.72rem;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #94a3b8;
-            font-weight: 600;
+            letter-spacing: 0.07em;
+            color: var(--text-muted);
         }
 
-        .kpi-value {
+        .kpi-val {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 1.55rem;
+            font-size: 1.48rem;
             font-weight: 700;
-            color: #f8fafc;
+            color: var(--text-ink);
             margin: 0.2rem 0;
         }
 
         .kpi-foot {
-            font-size: 0.78rem;
-            color: #cbd5e1;
+            font-size: 0.76rem;
+            color: var(--text-secondary);
         }
 
         .stTabs [data-baseweb="tab-list"] {
-            gap: 0.5rem;
-            background: rgba(15, 23, 42, 0.6);
+            gap: 0.45rem;
+            background: var(--surface);
             padding: 0.35rem;
             border-radius: 12px;
-            border: 1px solid rgba(148, 163, 184, 0.14);
+            border: 1px solid var(--border-hairline);
+            margin-bottom: 1.15rem;
         }
 
         .stTabs [data-baseweb="tab"] {
-            border-radius: 9px;
-            padding: 0.55rem 1.05rem;
+            border-radius: 8px;
+            padding: 0.55rem 1.35rem;
+            white-space: nowrap;
             font-weight: 600;
-            color: #cbd5e1;
+            color: var(--text-secondary);
         }
 
         .stTabs [aria-selected="true"] {
-            background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.22)) !important;
-            color: #f8fafc !important;
-            border: 1px solid rgba(56, 189, 248, 0.35) !important;
+            background: var(--text-ink) !important;
+            color: #ffffff !important;
         }
 
-        div.stButton > button {
-            border-radius: 10px;
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            background: rgba(15, 23, 42, 0.75);
-            color: #f1f5f9;
-            font-weight: 600;
-            transition: all 0.2s ease;
+        div[data-testid="stFileUploader"] section {
+            background: var(--surface);
+            border: 1.5px dashed var(--border-strong);
+            border-radius: 12px;
         }
 
-        div.stButton > button:hover {
-            border-color: #38bdf8;
-            background: rgba(30, 41, 59, 0.95);
-            transform: translateY(-1px);
+        button[kind="primary"] {
+            background-color: #0f172a !important;
+            border-color: #0f172a !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+            border-radius: 10px !important;
+        }
+
+        button[kind="primary"]:hover {
+            background-color: #1e293b !important;
+            border-color: #1e293b !important;
+        }
+
+        button[kind="secondary"] {
+            border-radius: 10px !important;
+            border-color: var(--border-strong) !important;
+            font-weight: 600 !important;
         }
         </style>
         """,
         unsafe_allow_html=True,
     )
-
-
-def _render_sidebar(reports: dict[str, Any]) -> tuple[bool, str]:
-    audit = reports["data_audit"]
-    registry = reports["model_registry"]
-    ms = reports["metrics_summary"]
-    phone_acc = ms["held_out_test"]["primary"]["test_phone"]["accuracy"] * 100.0
-    kaggle_acc = ms["held_out_test"]["primary"]["test_kaggle"]["accuracy"] * 100.0
-
-    with st.sidebar:
-        st.markdown("### 🔬 FiberVision Control")
-        st.caption("4-Class Textile Fiber Classification & Grad-CAM Lab")
-
-        use_fastapi = st.toggle(
-            "Route via FastAPI Server",
-            value=False,
-            help="Off = Zero-setup offline CPU engine. On = Call local FastAPI /predict endpoint.",
-        )
-        api_url = st.text_input(
-            "FastAPI Base URL",
-            value="http://127.0.0.1:8000",
-            disabled=not use_fastapi,
-        )
-
-        if use_fastapi:
-            health = call_fastapi_health(api_url)
-            if health:
-                st.success(f"FastAPI Online · {', '.join(health['loaded_models'])}")
-            else:
-                st.warning("FastAPI unreachable — start uvicorn or turn toggle off for offline mode.")
-        else:
-            st.info("Offline Engine Active (Zero External Server Required)")
-
-        st.divider()
-        st.markdown("#### Registered Checkpoints")
-        st.markdown(
-            f"""
-            <div class="glass-card" style="padding:0.85rem 1rem;">
-                <div style="font-size:0.82rem;font-weight:700;color:#38bdf8;">Primary: {html.escape(registry['primary']['name'])}</div>
-                <div style="font-size:0.75rem;color:#94a3b8;margin-bottom:0.55rem;">Best epoch {registry['primary']['best_epoch']} · Phone {phone_acc:.2f}% · Kaggle {kaggle_acc:.1f}%</div>
-                <div style="font-size:0.82rem;font-weight:700;color:#c084fc;">Backup: {html.escape(registry['backup']['name'])}</div>
-                <div style="font-size:0.75rem;color:#94a3b8;">Best epoch {registry['backup']['best_epoch']} · CNN comparator</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        st.markdown("#### Dataset Audit Snapshot")
-        st.markdown(
-            f"""
-            <div style="font-size:0.8rem;color:#cbd5e1;line-height:1.6;">
-                • <b>{audit['total_images']:,}</b> unique MD5 images<br>
-                • <b>{audit['unique_group_count']:,}</b> leakage-free groups<br>
-                • <b>{audit['deduplication']['cross_split_near_dup_groups_dropped_count']}</b> cross-split near-dups removed<br>
-                • Threshold gate: <b>{DEFAULT_CONFIDENCE_THRESHOLD:.2f}</b>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    return use_fastapi, api_url
 
 
 def _run_inference(
@@ -390,7 +375,7 @@ def _run_inference(
                 include_gradcam=include_gradcam,
             )
         except (httpx.HTTPError, ValueError) as exc:
-            st.warning(f"FastAPI call failed ({exc}); falling back seamlessly to local engine.")
+            st.warning(f"FastAPI call failed ({exc}); running local CPU engine instead.")
 
     predictor = get_cached_predictor()
     if model_choice == "both":
@@ -408,210 +393,314 @@ def _run_inference(
     return normalize_local_prediction(single_raw)
 
 
-def _render_probability_bars(probabilities: dict[str, float], threshold: float) -> None:
-    """Render animated 4-class probability bars."""
-    ordered = sorted(CLASSES, key=lambda c: probabilities.get(c, 0.0), reverse=True)
-    bars_html = ['<div class="glass-card"><div style="font-weight:700;margin-bottom:0.75rem;font-size:0.96rem;">4-Class Softmax Probability Distribution</div>']
+def _load_feedback_summary_safe(use_fastapi: bool, api_url: str) -> dict[str, Any]:
+    """Read active-learning summary via FastAPI (if enabled & up) or local store."""
+    if use_fastapi:
+        remote = call_fastapi_feedback_summary(api_url)
+        if remote is not None:
+            return remote
+    return get_feedback_summary()
+
+
+def _submit_feedback_safe(
+    image_bytes: bytes,
+    filename: str,
+    result: dict[str, Any],
+    true_label: str,
+    user_note: str,
+    use_fastapi: bool,
+    api_url: str,
+) -> dict[str, Any]:
+    """Save active-learning feedback via FastAPI (if enabled) or local store."""
+    if use_fastapi:
+        try:
+            return call_fastapi_feedback(
+                api_url=api_url,
+                image_bytes=image_bytes,
+                filename=filename,
+                model_used=result["model_used"],
+                predicted_class=result["predicted_class"],
+                raw_top_class=result["raw_top_class"],
+                confidence=result["confidence"],
+                is_uncertain=result["is_uncertain"],
+                true_label=true_label,
+                user_note=user_note,
+            )
+        except (httpx.HTTPError, ValueError):
+            pass
+
+    return save_feedback(
+        image_bytes_or_pil=image_bytes,
+        model_used=result["model_used"],
+        predicted_class=result["predicted_class"],
+        raw_top_class=result["raw_top_class"],
+        confidence=result["confidence"],
+        is_uncertain=result["is_uncertain"],
+        true_label=true_label,
+        user_note=user_note,
+    )
+
+
+def _resolve_active_input(
+    demo_catalog: list[dict[str, Any]],
+) -> tuple[Image.Image | None, bytes | None, str, str | None]:
+    """Manage left-column Upload / Quick Sample / Camera inputs cleanly."""
+    uploaded = st.file_uploader(
+        "Drop fabric photo here (PNG, JPG, JPEG, WEBP)",
+        type=["png", "jpg", "jpeg", "webp"],
+        key="fabric_uploader",
+    )
+
+    demo_map = {f"{item['button_label']} (Test Set)": item for item in demo_catalog}
+    sample_options = [NO_SAMPLE_OPTION, *demo_map.keys()]
+
+    sample_col, cam_col = st.columns([1.8, 0.9], gap="small")
+    with sample_col:
+        selected_demo_label = st.selectbox(
+            "Quick Test-Set Sample",
+            options=sample_options,
+            index=0,
+            key="demo_sample_select",
+        )
+    with cam_col:
+        st.markdown("<div style='height:1.75rem'></div>", unsafe_allow_html=True)
+        use_camera = st.toggle("Camera", value=False, key="camera_toggle")
+
+    cam_photo = None
+    if use_camera:
+        cam_photo = st.camera_input("Capture fabric macro", key="fabric_camera")
+
+    upload_bytes = uploaded.getvalue() if uploaded is not None else None
+    upload_digest = hashlib.md5(upload_bytes).hexdigest() if upload_bytes else None
+
+    cam_bytes = cam_photo.getvalue() if cam_photo is not None else None
+    cam_digest = hashlib.md5(cam_bytes).hexdigest() if cam_bytes else None
+
+    if upload_digest != st.session_state.get("_prev_upload_digest"):
+        st.session_state["_prev_upload_digest"] = upload_digest
+        if upload_digest is not None:
+            st.session_state["active_source"] = "upload"
+
+    if selected_demo_label != st.session_state.get("_prev_demo_choice"):
+        st.session_state["_prev_demo_choice"] = selected_demo_label
+        if selected_demo_label != NO_SAMPLE_OPTION:
+            st.session_state["active_source"] = "demo"
+        elif st.session_state.get("active_source") == "demo":
+            st.session_state["active_source"] = None
+
+    if cam_digest != st.session_state.get("_prev_cam_digest"):
+        st.session_state["_prev_cam_digest"] = cam_digest
+        if cam_digest is not None:
+            st.session_state["active_source"] = "camera"
+
+    source = st.session_state.get("active_source")
+    if source == "upload" and upload_bytes is None:
+        source = "camera" if cam_bytes is not None else ("demo" if selected_demo_label != NO_SAMPLE_OPTION else None)
+    if source == "camera" and cam_bytes is None:
+        source = "upload" if upload_bytes is not None else ("demo" if selected_demo_label != NO_SAMPLE_OPTION else None)
+    if source is None:
+        if upload_bytes is not None:
+            source = "upload"
+        elif cam_bytes is not None:
+            source = "camera"
+        elif selected_demo_label != NO_SAMPLE_OPTION:
+            source = "demo"
+
+    if source == "upload" and upload_bytes is not None and uploaded is not None:
+        try:
+            with Image.open(io.BytesIO(upload_bytes)) as im:
+                pil_img = ImageOps.exif_transpose(im).convert("RGB")
+            return pil_img, upload_bytes, uploaded.name, None
+        except (UnidentifiedImageError, OSError, ValueError) as exc:
+            st.error(f"Could not decode uploaded image: {exc}")
+            return None, None, "upload.jpg", None
+
+    if source == "camera" and cam_bytes is not None:
+        try:
+            with Image.open(io.BytesIO(cam_bytes)) as im:
+                pil_img = ImageOps.exif_transpose(im).convert("RGB")
+            return pil_img, cam_bytes, "camera_capture.jpg", None
+        except (UnidentifiedImageError, OSError, ValueError) as exc:
+            st.error(f"Could not decode camera capture: {exc}")
+            return None, None, "camera_capture.jpg", None
+
+    if source == "demo" and selected_demo_label in demo_map:
+        item = demo_map[selected_demo_label]
+        raw_bytes = item["path"].read_bytes()
+        with Image.open(io.BytesIO(raw_bytes)) as im:
+            pil_img = ImageOps.exif_transpose(im).convert("RGB")
+        return pil_img, raw_bytes, item["filename"], item["true_label"]
+
+    return None, None, "sample.jpg", None
+
+
+def _render_detection_summary(res: dict[str, Any], true_label: str | None = None) -> None:
+    """Render clean prediction badge, confidence, Wool gate, and probability bars."""
+    is_uncertain = res["is_uncertain"]
+    raw_cls = res["raw_top_class"]
+    conf_pct = res["confidence"] * 100.0
+    color = FIBER_COLORS["uncertain"] if is_uncertain else FIBER_COLORS.get(raw_cls, "#0284c7")
+    label_text = "Not Sure / Low Confidence" if is_uncertain else FIBER_DISPLAY.get(raw_cls, raw_cls)
+    card_cls = "studio-card-warn" if is_uncertain else "studio-card"
+
+    wool_info = res["wool_vs_not_wool"]
+    wool_bin = wool_info["predicted_binary"]
+    wool_color = "#059669" if wool_bin == "Wool" else ("#d97706" if wool_bin == "Uncertain" else "#0284c7")
+
+    true_pill = ""
+    if true_label:
+        true_disp = FIBER_DISPLAY.get(true_label, true_label)
+        mark = "✅" if (not is_uncertain and raw_cls == true_label) else ("⚠️" if is_uncertain else "❌")
+        true_pill = f'<span class="meta-pill">Test Label: {html.escape(true_disp)} {mark}</span>'
+
+    explain_pill = (
+        f'<span class="meta-pill">Grad-CAM {res["explain_ms"]:.0f} ms</span>'
+        if res.get("explain_ms") is not None
+        else ""
+    )
+    gate_note = (
+        f"Below {res['threshold']:.2f} safety threshold · Leading candidate: {html.escape(FIBER_DISPLAY.get(raw_cls, raw_cls))}"
+        if is_uncertain
+        else f"Passed {res['threshold']:.2f} safety gate · {html.escape(res['backbone'])}"
+    )
+
+    _render_html(
+        f"""
+        <div class="{card_cls}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;">
+                <div>
+                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-bottom:0.4rem;">
+                        Predicted Fiber ({html.escape(res['model_used'].title())})
+                    </div>
+                    <span class="fiber-badge" style="color:{color};background:{color}12;">
+                        {"⚠️ " if is_uncertain else ""}{html.escape(label_text)}
+                    </span>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;">Confidence</div>
+                    <div style="font-family:'JetBrains Mono',monospace;font-size:1.75rem;font-weight:800;color:{color};line-height:1.15;">{conf_pct:.1f}%</div>
+                </div>
+            </div>
+            <div style="font-size:0.84rem;color:#475569;margin:0.65rem 0 0.7rem 0;">{gate_note}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+                <span class="meta-pill" style="color:{wool_color};border-color:{wool_color}55;background:{wool_color}0f;">
+                    Wool Gate: {html.escape(wool_bin)} ({wool_info['wool_probability']*100:.1f}%)
+                </span>
+                <span class="meta-pill">Inference {res['inference_ms']:.0f} ms</span>
+                {explain_pill}
+                {true_pill}
+            </div>
+        </div>
+        """
+    )
+
+    ordered = sorted(CLASSES, key=lambda c: res["probabilities"].get(c, 0.0), reverse=True)
+    bars = [
+        '<div class="studio-card"><div style="font-size:0.82rem;font-weight:700;color:#0f172a;margin-bottom:0.75rem;">4-Class Probability Distribution</div>'
+    ]
     for cls_name in ordered:
-        prob = probabilities.get(cls_name, 0.0)
-        pct = prob * 100.0
-        color = FIBER_COLORS[cls_name]
-        display = FIBER_DISPLAY[cls_name]
-        bars_html.append(
+        pct = res["probabilities"].get(cls_name, 0.0) * 100.0
+        c_hex = FIBER_COLORS[cls_name]
+        bars.append(
             f"""
             <div class="prob-row">
                 <div class="prob-meta">
-                    <span>{html.escape(display)}</span>
-                    <span style="font-family:'JetBrains Mono',monospace;color:{color};">{pct:.2f}%</span>
+                    <span>{html.escape(FIBER_DISPLAY[cls_name])}</span>
+                    <span style="font-family:'JetBrains Mono',monospace;color:{c_hex};">{pct:.1f}%</span>
                 </div>
                 <div class="prob-track">
-                    <div class="prob-fill" style="width:{min(max(pct, 1.0), 100.0):.2f}%;background:linear-gradient(90deg,{color},{color}bb);"></div>
+                    <div class="prob-fill" style="width:{min(max(pct, 0.8), 100.0):.1f}%;background:{c_hex};"></div>
                 </div>
             </div>
             """
         )
-    bars_html.append(
-        f'<div style="font-size:0.76rem;color:#94a3b8;margin-top:0.45rem;">Active decision gate: <b>{threshold:.2f}</b> ({threshold*100:.0f}%). Predictions below this gate trigger <i>Not Sure / Low Confidence</i>.</div></div>'
-    )
-    st.markdown("".join(bars_html), unsafe_allow_html=True)
+    bars.append("</div>")
+    _render_html("".join(bars))
 
 
-def _render_hero_prediction(res: dict[str, Any], true_label: str | None = None) -> None:
-    """Render hero predicted fiber card + Wool vs Not-Wool binary indicator."""
-    is_uncertain = res["is_uncertain"]
-    raw_cls = res["raw_top_class"]
-    conf_pct = res["confidence"] * 100.0
-    color = FIBER_COLORS["uncertain"] if is_uncertain else FIBER_COLORS.get(raw_cls, "#38bdf8")
-    label_text = "Not Sure / Low Confidence" if is_uncertain else FIBER_DISPLAY.get(raw_cls, raw_cls)
-    card_cls = "uncertain-card" if is_uncertain else "glass-card"
-
-    wool_info = res["wool_vs_not_wool"]
-    wool_bin = wool_info["predicted_binary"]
-    wool_pill_color = (
-        "#10b981" if wool_bin == "Wool" else ("#f59e0b" if wool_bin == "Uncertain" else "#38bdf8")
-    )
-
-    true_badge = ""
-    if true_label:
-        true_disp = FIBER_DISPLAY.get(true_label, true_label)
-        match_icon = "✅" if (not is_uncertain and raw_cls == true_label) else ("⚠️" if is_uncertain else "❌")
-        true_badge = f'<span class="pill">Held-Out True Label: {html.escape(true_disp)} {match_icon}</span>'
-
-    sub_note = (
-        f"Peak softmax ({conf_pct:.1f}%) is below threshold {res['threshold']:.2f}. Raw top candidate: <b>{html.escape(FIBER_DISPLAY.get(raw_cls, raw_cls))}</b>."
-        if is_uncertain
-        else f"Passed {res['threshold']:.2f} safety threshold using <code>{html.escape(res['backbone'])}</code>."
-    )
-
-    explain_pill = (
-        f'<span class="pill">Grad-CAM: {res["explain_ms"]:.0f} ms</span>'
-        if res.get("explain_ms") is not None
-        else ""
-    )
-
-    st.markdown(
-        f"""
-        <div class="{card_cls}">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.75rem;">
-                <div>
-                    <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.09em;color:#94a3b8;font-weight:700;margin-bottom:0.4rem;">
-                        Predicted Fiber Type ({html.escape(res['model_used'].upper())})
-                    </div>
-                    <span class="fiber-badge" style="color:{color};background:{color}1a;">
-                        {"⚠️ " if is_uncertain else "🧬 "}{html.escape(label_text)}
-                    </span>
-                </div>
-                <div style="text-align:right;">
-                    <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;color:#94a3b8;">Confidence</div>
-                    <div style="font-family:'JetBrains Mono',monospace;font-size:1.7rem;font-weight:800;color:{color};">{conf_pct:.1f}%</div>
-                </div>
-            </div>
-            <p style="font-size:0.86rem;color:#cbd5e1;margin:0.7rem 0 0.65rem 0;">{sub_note}</p>
-            <div style="margin-bottom:0.55rem;">
-                <span class="pill" style="color:{wool_pill_color};border-color:{wool_pill_color}66;">
-                    Wool Gate: {html.escape(wool_bin)} ({wool_info['wool_probability']*100:.1f}% Wool / {wool_info['not_wool_probability']*100:.1f}% Not-Wool)
-                </span>
-                <span class="pill">Inference: {res['inference_ms']:.1f} ms</span>
-                {explain_pill}
-                {true_badge}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def _render_inspector_tab(
-    reports: dict[str, Any],
-    use_fastapi: bool,
-    api_url: str,
-) -> None:
+def _render_inspector_tab(reports: dict[str, Any]) -> tuple[bool, str]:
+    """Render the clean 2-column Inspector workspace + conditional bottom cards."""
     demo_catalog = load_demo_catalog(reports.get("data_audit"))
 
-    ctrl_col1, ctrl_col2, ctrl_col3 = st.columns([1.4, 1.2, 0.9])
-    with ctrl_col1:
-        model_label = st.selectbox(
-            "Inference Architecture",
-            options=[
-                "Primary: ViT-B/16 (21k)",
-                "Backup: EfficientNet-B0",
-                "Side-by-Side Comparison",
-            ],
-            index=0,
-        )
-        model_map = {
-            "Primary: ViT-B/16 (21k)": "primary",
-            "Backup: EfficientNet-B0": "backup",
-            "Side-by-Side Comparison": "both",
-        }
-        model_choice = model_map[model_label]
+    col_upload, col_detect = st.columns([1.0, 1.15], gap="large")
 
-    with ctrl_col2:
-        threshold = st.slider(
-            "Confidence Threshold ('Not Sure' Gate)",
-            min_value=0.10,
-            max_value=0.95,
-            value=DEFAULT_CONFIDENCE_THRESHOLD,
-            step=0.05,
-        )
+    with col_upload:
+        st.markdown('<div class="col-heading">Upload Image</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            active_image, active_bytes, active_filename, active_true_label = _resolve_active_input(
+                demo_catalog
+            )
 
-    with ctrl_col3:
-        st.markdown("<div style='height:0.35rem'></div>", unsafe_allow_html=True)
-        include_gradcam = st.toggle("Show Grad-CAM Heatmap", value=True)
+            with st.popover("⚙️ Detection Settings", width="stretch"):
+                model_label = st.selectbox(
+                    "Model Architecture",
+                    options=[
+                        "Primary: ViT-B/16 (21k)",
+                        "Backup: EfficientNet-B0",
+                        "Side-by-Side Comparison",
+                    ],
+                    index=0,
+                    key="model_select",
+                )
+                model_map = {
+                    "Primary: ViT-B/16 (21k)": "primary",
+                    "Backup: EfficientNet-B0": "backup",
+                    "Side-by-Side Comparison": "both",
+                }
+                model_choice = model_map[model_label]
+                threshold = st.slider(
+                    "Confidence Threshold ('Not Sure' Gate)",
+                    min_value=0.10,
+                    max_value=0.95,
+                    value=DEFAULT_CONFIDENCE_THRESHOLD,
+                    step=0.05,
+                    key="threshold_slider",
+                )
+                include_gradcam = st.toggle(
+                    "Show Grad-CAM Heatmap",
+                    value=True,
+                    key="gradcam_toggle",
+                )
+                use_fastapi = st.toggle(
+                    "Route via FastAPI Server",
+                    value=False,
+                    key="fastapi_toggle",
+                    help="Off = Built-in local CPU inference. On = Call running FastAPI service.",
+                )
+                api_url = st.text_input(
+                    "FastAPI Base URL",
+                    value="http://127.0.0.1:8000",
+                    disabled=not use_fastapi,
+                    key="api_url_input",
+                )
+                if use_fastapi:
+                    health = call_fastapi_health(api_url)
+                    if health:
+                        st.success(f"FastAPI Online · {', '.join(health['loaded_models'])}")
+                    else:
+                        st.warning("FastAPI unreachable — will fall back to local engine.")
 
-    st.markdown("#### Select Input Source")
-    input_mode = st.radio(
-        "Input Mode",
-        options=[
-            "Held-Out Test Set Showcase (8 Verified Samples)",
-            "Upload Fabric Photo",
-            "Live Camera / Phone Macro",
-        ],
-        horizontal=True,
-        label_visibility="collapsed",
-    )
+            process_clicked = st.button(
+                "Process",
+                key="process_btn",
+                type="primary",
+                width="stretch",
+                disabled=(active_image is None or active_bytes is None),
+            )
 
-    active_image: Image.Image | None = None
-    active_bytes: bytes | None = None
-    active_filename = "sample.jpg"
-    active_true_label: str | None = None
+    current_digest = hashlib.md5(active_bytes).hexdigest() if active_bytes is not None else None
 
-    if input_mode.startswith("Held-Out"):
-        st.caption(
-            "One-click samples from `demo_samples/test_set_examples/` (**Held-Out Test Set** — never seen during training)."
-        )
-        cols = st.columns(4)
-        for idx, item in enumerate(demo_catalog):
-            with cols[idx % 4]:
-                if st.button(
-                    f"🧪 {item['button_label']} · Test Set",
-                    key=f"demo_btn_{item['filename']}",
-                    width="stretch",
-                ):
-                    st.session_state["selected_demo_filename"] = item["filename"]
+    if current_digest != st.session_state.get("processed_digest"):
+        st.session_state["processed_result"] = None
+        st.session_state["processed_digest"] = None
+        st.session_state["processed_bytes"] = None
+        st.session_state["processed_filename"] = None
+        st.session_state["processed_true_label"] = None
+        st.session_state["feedback_receipt"] = None
 
-        selected_name = st.session_state.get("selected_demo_filename")
-        if selected_name is None and demo_catalog:
-            selected_name = demo_catalog[0]["filename"]
-            st.session_state["selected_demo_filename"] = selected_name
-
-        selected_item = next((d for d in demo_catalog if d["filename"] == selected_name), None)
-        if selected_item is not None:
-            raw_bytes = selected_item["path"].read_bytes()
-            with Image.open(io.BytesIO(raw_bytes)) as im:
-                active_image = ImageOps.exif_transpose(im).convert("RGB")
-            active_bytes = raw_bytes
-            active_filename = selected_item["filename"]
-            active_true_label = selected_item["true_label"]
-
-    elif input_mode == "Upload Fabric Photo":
-        uploaded = st.file_uploader(
-            "Upload a macro or close-up fabric image (PNG, JPG, JPEG, WEBP)",
-            type=["png", "jpg", "jpeg", "webp"],
-        )
-        if uploaded is not None:
-            raw_bytes = uploaded.getvalue()
-            try:
-                with Image.open(io.BytesIO(raw_bytes)) as im:
-                    active_image = ImageOps.exif_transpose(im).convert("RGB")
-                active_bytes = raw_bytes
-                active_filename = uploaded.name
-            except (UnidentifiedImageError, OSError, ValueError) as exc:
-                st.error(f"Could not decode uploaded image: {exc}")
-
-    else:
-        cam_photo = st.camera_input("Capture fabric weave macro using webcam or phone camera")
-        if cam_photo is not None:
-            raw_bytes = cam_photo.getvalue()
-            with Image.open(io.BytesIO(raw_bytes)) as im:
-                active_image = ImageOps.exif_transpose(im).convert("RGB")
-            active_bytes = raw_bytes
-            active_filename = "camera_capture.jpg"
-
-    prediction_result: dict[str, Any] | None = None
-    if active_image is not None and active_bytes is not None:
-        with st.spinner("Running preprocessing, inference & Grad-CAM..."):
-            prediction_result = _run_inference(
+    if process_clicked and active_image is not None and active_bytes is not None:
+        with col_detect, st.spinner("Analyzing textile weave & computing Grad-CAM..."):
+            res = _run_inference(
                 pil_img=active_image,
                 image_bytes=active_bytes,
                 filename=active_filename,
@@ -621,85 +710,266 @@ def _render_inspector_tab(
                 use_fastapi=use_fastapi,
                 api_url=api_url,
             )
+        st.session_state["processed_result"] = res
+        st.session_state["processed_digest"] = current_digest
+        st.session_state["processed_bytes"] = active_bytes
+        st.session_state["processed_filename"] = active_filename
+        st.session_state["processed_true_label"] = active_true_label
+        st.session_state["feedback_receipt"] = None
 
-        left_col, right_col = st.columns([1.05, 1.15], gap="large")
-        with left_col:
-            _render_hero_prediction(prediction_result, true_label=active_true_label)
-            _render_probability_bars(prediction_result["probabilities"], threshold=threshold)
+    processed_result: dict[str, Any] | None = st.session_state.get("processed_result")
 
-        with right_col:
-            if include_gradcam and prediction_result.get("gradcam_image") is not None:
-                img_c1, img_c2 = st.columns(2)
+    with col_detect:
+        st.markdown('<div class="col-heading">Detection</div>', unsafe_allow_html=True)
+        if active_image is None:
+            _render_html(
+                """
+                <div class="empty-placeholder">
+                    <div style="font-weight:700;color:#0f172a;margin-bottom:0.35rem;">Ready for Inspection</div>
+                    Upload a fabric image or choose a held-out test sample on the left, then click <b>Process</b>.
+                </div>
+                """
+            )
+        elif processed_result is None:
+            with st.container(border=True):
+                st.image(active_image, caption=f"Selected: {active_filename}", width="stretch")
+                st.caption("Click **Process** on the left to classify this fabric and generate Grad-CAM.")
+        else:
+            _render_detection_summary(
+                processed_result,
+                true_label=st.session_state.get("processed_true_label"),
+            )
+            if processed_result.get("gradcam_image") is not None:
+                img_c1, img_c2 = st.columns(2, gap="small")
                 with img_c1:
-                    st.markdown("**Original Input**")
-                    st.image(active_image, width="stretch")
+                    st.image(active_image, caption="Original Input", width="stretch")
                 with img_c2:
-                    st.markdown(f"**Grad-CAM ({prediction_result['model_used'].title()})**")
-                    st.image(prediction_result["gradcam_image"], width="stretch")
+                    st.image(
+                        processed_result["gradcam_image"],
+                        caption=f"Grad-CAM ({processed_result['model_used'].title()})",
+                        width="stretch",
+                    )
             else:
-                st.markdown("**Input Image**")
-                st.image(active_image, width="stretch")
+                st.image(active_image, caption="Original Input", width="stretch")
 
-            if prediction_result.get("backup_comparison"):
-                b = prediction_result["backup_comparison"]
-                agree_pill = (
-                    "✅ Models Agree" if b["agreement"] else "⚡ Architecture Disagreement"
-                )
-                st.markdown(
+            if processed_result.get("backup_comparison"):
+                b = processed_result["backup_comparison"]
+                agree_txt = "Models Agree" if b["agreement"] else "Architecture Disagreement"
+                _render_html(
                     f"""
-                    <div class="glass-card" style="margin-top:0.75rem;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
-                            <span style="font-weight:700;color:#c084fc;">Backup: EfficientNet-B0</span>
-                            <span class="pill">{agree_pill}</span>
+                    <div class="studio-card" style="margin-top:0.5rem;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                            <span style="font-weight:700;font-size:0.86rem;color:#0f172a;">Backup Comparator: EfficientNet-B0</span>
+                            <span class="meta-pill">{agree_txt}</span>
                         </div>
-                        <div style="font-size:0.88rem;color:#e2e8f0;">
+                        <div style="font-size:0.84rem;color:#475569;">
                             Prediction: <b>{html.escape(b['predicted_class'])}</b> ·
                             Confidence: <b>{b['confidence']*100:.1f}%</b> ·
-                            Wool Gate: <b>{html.escape(b['wool_vs_not_wool']['predicted_binary'])}</b> ·
-                            Latency: <b>{b['inference_ms']:.1f} ms</b>
+                            Latency: <b>{b['inference_ms']:.0f} ms</b>
                         </div>
                     </div>
-                    """,
-                    unsafe_allow_html=True,
+                    """
                 )
-                if include_gradcam and b.get("gradcam_image") is not None:
-                    st.markdown("**Backup Grad-CAM (EfficientNet-B0 `conv_head`)**")
-                    st.image(b["gradcam_image"], width=280)
+
+    # Bottom Section: strictly empty until Process is clicked for the active image
+    if processed_result is not None:
+        st.divider()
+        desc_col, fb_col = st.columns([1.1, 0.9], gap="large")
+
+        with desc_col:
+            desc = build_fiber_description(processed_result)
+            _render_html(
+                f"""
+                <div class="studio-card">
+                    <div class="col-heading" style="margin-bottom:0.25rem;">Fiber Description</div>
+                    <div style="font-size:1.1rem;font-weight:800;color:#0f172a;">{html.escape(desc['title'])}</div>
+                    <div class="desc-grid">
+                        <div class="desc-item">
+                            <div class="desc-label">Origin &amp; Material</div>
+                            <div class="desc-body">{html.escape(desc['origin'])}</div>
+                        </div>
+                        <div class="desc-item">
+                            <div class="desc-label">Microstructure &amp; Weave Cues</div>
+                            <div class="desc-body">{html.escape(desc['visual_cues'])}</div>
+                        </div>
+                        <div class="desc-item">
+                            <div class="desc-label">Grad-CAM Spatial Focus</div>
+                            <div class="desc-body">{html.escape(desc['gradcam_explanation'])}</div>
+                        </div>
+                        <div class="desc-item">
+                            <div class="desc-label">Confidence &amp; Textile Uses</div>
+                            <div class="desc-body">{html.escape(desc['confidence_interpretation'])} Common uses: {html.escape(desc['common_uses'])}</div>
+                        </div>
+                    </div>
+                </div>
+                """
+            )
+
+        with fb_col:
+            summary = _load_feedback_summary_safe(use_fastapi=use_fastapi, api_url=api_url)
+            _render_html(
+                f"""
+                <div class="studio-card" style="margin-bottom:0.75rem;">
+                    <div class="col-heading" style="margin-bottom:0.25rem;">Active-Learning Feedback Loop</div>
+                    <div style="font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:0.25rem;">
+                        Help the AI learn daily — was this detection accurate?
+                    </div>
+                    <div style="font-size:0.82rem;color:#64748b;">
+                        Logged so far: <b>{summary['total_count']}</b> samples
+                        ({summary['confirmed_correct']} confirmed · {summary['corrected_mistakes']} corrected ·
+                        {summary['ready_for_retrain']} queued for retraining)
+                    </div>
+                </div>
+                """
+            )
+
+            proc_bytes = st.session_state.get("processed_bytes")
+            proc_name = st.session_state.get("processed_filename") or "sample.jpg"
+
+            if (
+                not processed_result["is_uncertain"]
+                and st.button(
+                    "✅ Yes, Accurate",
+                    key="feedback_yes_btn",
+                    width="stretch",
+                )
+                and proc_bytes is not None
+            ):
+                receipt = _submit_feedback_safe(
+                    image_bytes=proc_bytes,
+                    filename=proc_name,
+                    result=processed_result,
+                    true_label=processed_result["raw_top_class"],
+                    user_note="",
+                    use_fastapi=use_fastapi,
+                    api_url=api_url,
+                )
+                st.session_state["feedback_receipt"] = receipt
+                st.rerun()
+
+            with st.container(border=True):
+                st.markdown("**❌ Incorrect or Ambiguous? Select True Fiber**")
+                default_idx = (
+                    CLASSES.index(processed_result["raw_top_class"])
+                    if processed_result["raw_top_class"] in CLASSES
+                    else 0
+                )
+                if not processed_result["is_uncertain"] and processed_result["raw_top_class"] in CLASSES:
+                    default_idx = (default_idx + 1) % len(CLASSES)
+
+                true_fiber = st.selectbox(
+                    "True Fiber",
+                    options=CLASSES,
+                    index=default_idx,
+                    format_func=lambda c: FIBER_DISPLAY[c],
+                    key="feedback_true_label_select",
+                )
+                user_note = st.text_input(
+                    "Optional Note (e.g. macro lighting, weave blend)",
+                    value="",
+                    key="feedback_note_input",
+                )
+                if (
+                    st.button(
+                        "Save Correction",
+                        key="feedback_correct_btn",
+                        width="stretch",
+                    )
+                    and proc_bytes is not None
+                ):
+                    receipt = _submit_feedback_safe(
+                        image_bytes=proc_bytes,
+                        filename=proc_name,
+                        result=processed_result,
+                        true_label=true_fiber,
+                        user_note=user_note,
+                        use_fastapi=use_fastapi,
+                        api_url=api_url,
+                    )
+                    st.session_state["feedback_receipt"] = receipt
+                    st.rerun()
+
+            receipt = st.session_state.get("feedback_receipt")
+            if receipt:
+                label_disp = FIBER_DISPLAY.get(receipt["true_label"], receipt["true_label"])
+                st.success(
+                    f"Saved to active-learning queue (`{receipt['feedback_id']}`) as **{label_disp}**. "
+                    f"Total logged: **{receipt['total_feedback_count']}**."
+                )
+
+    return use_fastapi, api_url
+
+
+def _render_proof_and_queue_tab(
+    reports: dict[str, Any],
+    use_fastapi: bool,
+    api_url: str,
+) -> None:
+    """Render live active-learning feedback queue plus verified benchmark proof."""
+    summary = _load_feedback_summary_safe(use_fastapi=use_fastapi, api_url=api_url)
+
+    st.markdown("#### Active-Learning Feedback Queue")
+    q1, q2, q3, q4 = st.columns(4)
+    queue_kpis = [
+        (q1, "Total Logged", str(summary["total_count"]), "Saved under data/feedback/"),
+        (q2, "Confirmed Accurate", str(summary["confirmed_correct"]), "Model matched user label"),
+        (q3, "Corrected Mistakes", str(summary["corrected_mistakes"]), "High-value training cases"),
+        (q4, "Ready for Retrain", str(summary["ready_for_retrain"]), "Status: pending Kaggle T4 run"),
+    ]
+    for col, lbl, val, foot in queue_kpis:
+        with col:
+            _render_html(
+                f"""
+                <div class="kpi-tile">
+                    <div class="kpi-label">{html.escape(lbl)}</div>
+                    <div class="kpi-val">{html.escape(val)}</div>
+                    <div class="kpi-foot">{html.escape(foot)}</div>
+                </div>
+                """
+            )
+
+    dist_col, exp_col = st.columns([2.2, 1.0], gap="medium")
+    with dist_col:
+        counts_line = " · ".join(
+            f"**{FIBER_DISPLAY[c]}**: {summary['per_true_label'].get(c, 0)}" for c in CLASSES
+        )
+        st.markdown(f"Class distribution in feedback log: {counts_line}")
+    with exp_col:
+        if st.button("Export Retrain Batch CSV", key="export_retrain_btn", width="stretch"):
+            batch = export_retrain_batch()
+            st.session_state["retrain_export_info"] = batch
+
+    if st.session_state.get("retrain_export_info"):
+        batch = st.session_state["retrain_export_info"]
+        st.success(
+            f"Exported **{batch['exported_count']}** pending samples to `{batch['export_path']}`."
+        )
+
+    fb_df = build_feedback_dataframe(summary)
+    if fb_df.empty:
+        st.info("No feedback samples logged yet. Process an image in the Inspector tab to contribute.")
     else:
-        st.info("Upload a fabric photo or switch to the Held-Out Test Set Showcase to inspect live predictions.")
+        st.dataframe(fb_df, width="stretch", hide_index=True)
 
-    # Grounded Examiner Q&A Panel
     st.divider()
-    st.markdown("### 🎓 Grounded Examiner Q&A (Live Output + Verified Metrics)")
-    q_keys = list(EXAMINER_QUESTIONS.keys())
-    selected_q = st.selectbox(
-        "Choose a viva question to answer strictly from real outputs & metrics_summary.json:",
-        options=q_keys,
-        format_func=lambda k: EXAMINER_QUESTIONS[k],
-    )
-    qa_resp = answer_examiner_question(selected_q, prediction_result, reports)
-    badges_html = "".join(f'<span class="pill">{html.escape(b)}</span>' for b in qa_resp["badges"])
-    st.markdown(f'<div class="glass-card"><div style="margin-bottom:0.45rem;">{badges_html}</div></div>', unsafe_allow_html=True)
-    st.markdown(qa_resp["answer"])
 
-
-def _render_performance_tab(reports: dict[str, Any]) -> None:
     ms = reports["metrics_summary"]
     cv = reports["cv_baselines_summary"]
+    audit = reports["data_audit"]
 
     phone_p = ms["held_out_test"]["primary"]["test_phone"]
     kaggle_p = ms["held_out_test"]["primary"]["test_kaggle"]
     combined_p = ms["held_out_test"]["primary"]["test_combined"]
     mcnemar_phone = ms["mcnemar_primary_vs_backup"]["test_phone"]
 
-    # KPI Row
+    st.markdown("#### Verified Benchmark Performance (Held-Out Test & 5-Fold CV)")
     k1, k2, k3, k4, k5 = st.columns(5)
     kpis = [
         (
             k1,
             "Phone-Test Accuracy",
             f"{phone_p['accuracy']*100:.2f}%",
-            f"n={phone_p['n_samples']} · {phone_p['confidence_threshold_sweep'][1]['accuracy_on_answered']*100:.2f}% @0.70 gate",
+            f"n={phone_p['n_samples']} · {phone_p['confidence_threshold_sweep'][1]['accuracy_on_answered']*100:.2f}% @0.70",
         ),
         (
             k2,
@@ -711,43 +981,38 @@ def _render_performance_tab(reports: dict[str, Any]) -> None:
             k3,
             "Phone Macro-F1",
             f"{phone_p['macro_f1']*100:.2f}%",
-            f"Wool-vs-Not-Wool Acc: {phone_p['wool_vs_not_wool']['accuracy']*100:.2f}%",
+            f"Wool Gate Acc: {phone_p['wool_vs_not_wool']['accuracy']*100:.2f}%",
         ),
         (
             k4,
             "Kaggle-Test Accuracy",
             f"{kaggle_p['accuracy']*100:.2f}%",
-            f"n={kaggle_p['n_samples']} · Combined: {combined_p['accuracy']*100:.2f}%",
+            f"n={kaggle_p['n_samples']} · Combined {combined_p['accuracy']*100:.2f}%",
         ),
         (
             k5,
             "McNemar p-value",
             f"{mcnemar_phone['exact_binomial_p_value']:.4f}",
-            "ViT-B/16 > EfficientNet-B0 (p < 0.05)",
+            "ViT-B/16 > EfficientNet-B0",
         ),
     ]
-    for col, label, val, foot in kpis:
+    for col, lbl, val, foot in kpis:
         with col:
-            st.markdown(
+            _render_html(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-label">{html.escape(label)}</div>
-                    <div class="kpi-value">{html.escape(val)}</div>
+                <div class="kpi-tile">
+                    <div class="kpi-label">{html.escape(lbl)}</div>
+                    <div class="kpi-val">{html.escape(val)}</div>
                     <div class="kpi-foot">{html.escape(foot)}</div>
                 </div>
-                """,
-                unsafe_allow_html=True,
+                """
             )
 
-    st.markdown("<div style='height:0.85rem'></div>", unsafe_allow_html=True)
-
-    # 5-Fold CV Table
+    st.markdown("<div style='height:0.75rem'></div>", unsafe_allow_html=True)
     st.markdown("#### 5-Fold Stratified Group Cross-Validation (All Tested Models)")
-    cv_df = build_cv_dataframe(cv)
-    st.dataframe(cv_df, width="stretch", hide_index=True)
+    st.dataframe(build_cv_dataframe(cv), width="stretch", hide_index=True)
 
-    # Interactive Train vs Val Learning Curves from training_history
-    st.markdown("#### Train vs. Validation Learning Curves (Overfitting / Underfitting Check)")
+    st.markdown("#### Train vs. Validation Learning Curves")
     hist_col1, hist_col2 = st.columns(2)
     for col, m_key, title in (
         (hist_col1, "primary", "Primary: ViT-B/16 (Best Epoch 16)"),
@@ -762,7 +1027,7 @@ def _render_performance_tab(reports: dict[str, Any]) -> None:
                 y=[h["train_accuracy"] * 100 for h in hist],
                 mode="lines+markers",
                 name="Train Acc (%)",
-                line={"color": "#38bdf8", "width": 2.5},
+                line={"color": "#0284c7", "width": 2.5},
             )
         )
         fig.add_trace(
@@ -771,15 +1036,15 @@ def _render_performance_tab(reports: dict[str, Any]) -> None:
                 y=[h["val_accuracy"] * 100 for h in hist],
                 mode="lines+markers",
                 name="Val Acc (%)",
-                line={"color": "#10b981", "width": 2.5},
+                line={"color": "#059669", "width": 2.5},
             )
         )
         fig.update_layout(
             title=title,
-            template="plotly_dark",
-            paper_bgcolor="rgba(15,23,42,0.55)",
-            plot_bgcolor="rgba(15,23,42,0.35)",
-            height=330,
+            template="plotly_white",
+            paper_bgcolor="#ffffff",
+            plot_bgcolor="#f8fafc",
+            height=320,
             margin={"l": 30, "r": 20, "t": 45, "b": 30},
             xaxis_title="Epoch",
             yaxis_title="Accuracy (%)",
@@ -788,136 +1053,78 @@ def _render_performance_tab(reports: dict[str, Any]) -> None:
         with col:
             st.plotly_chart(fig, width="stretch")
 
-    # Per-Class, Threshold Sweep & OOD Tables
     pc_col, sw_col = st.columns(2)
     with pc_col:
         st.markdown("#### Per-Class Phone-Test Metrics (Primary ViT-B/16)")
-        st.dataframe(build_per_class_dataframe(ms, "primary", "test_phone"), width="stretch", hide_index=True)
+        st.dataframe(
+            build_per_class_dataframe(ms, "primary", "test_phone"),
+            width="stretch",
+            hide_index=True,
+        )
     with sw_col:
         st.markdown("#### Confidence Threshold Sweep (Phone-Test)")
-        st.dataframe(build_threshold_sweep_dataframe(ms, "primary", "test_phone"), width="stretch", hide_index=True)
+        st.dataframe(
+            build_threshold_sweep_dataframe(ms, "primary", "test_phone"),
+            width="stretch",
+            hide_index=True,
+        )
 
-    st.markdown("#### Out-of-Distribution (OOD) Rejection Stress Test (Denim, Silk, Viscose · n=60)")
+    st.markdown("#### Out-of-Distribution Rejection Stress Test (Denim, Silk, Viscose · n=60)")
     st.dataframe(build_ood_dataframe(ms, "primary"), width="stretch", hide_index=True)
 
-    # High-Res Publication Figures
-    st.markdown("#### Verified Evaluation Figures (`reports/figures/`)")
-    fig_specs = [
-        ("model_comparison_cv_and_test.png", "5-Fold CV & Held-Out Test Comparison"),
-        ("learning_curves.png", "Loss & Accuracy Learning Curves (ViT-B/16 vs EfficientNet-B0)"),
-        ("confusion_matrix_phone.png", "Phone-Test Confusion Matrix (n=178)"),
-        ("confusion_matrix_kaggle.png", "Kaggle-Test Confusion Matrix (n=131)"),
-        ("per_class_precision_recall.png", "Per-Class Precision, Recall & F1 Breakdown"),
-    ]
-    fig_cols = st.columns(2)
-    for idx, (fname, caption) in enumerate(fig_specs):
-        fpath = FIGURES_DIR / fname
-        if fpath.exists():
-            with fig_cols[idx % 2]:
-                st.image(str(fpath), caption=caption, width="stretch")
-
-
-def _render_scope_guide_tab(reports: dict[str, Any]) -> None:
-    audit = reports["data_audit"]
-    counts = audit["counts_by_label"]
-    splits = audit["counts_by_split"]
-    sources = audit["counts_by_source"]
-    dedup = audit["deduplication"]
-
-    c1, c2 = st.columns(2, gap="large")
-    with c1:
-        st.markdown(
-            f"""
-            <div class="glass-card">
-                <h4 style="margin-top:0;color:#38bdf8;">1. Why 4-Class Fiber Classification (Phase 1 Scope)</h4>
-                <p style="font-size:0.9rem;color:#cbd5e1;line-height:1.6;">
-                    FiberVision AI classifies textile surfaces into <b>4 core fiber families</b>:
-                    <b>Cotton</b> ({counts['cotton']:,}), <b>Jute</b> ({counts['jute']:,}),
-                    <b>Synthetic</b> ({counts['synthetic']:,}), and <b>Wool</b> ({counts['wool']:,})
-                    across <b>{audit['total_images']:,}</b> MD5-unique images ({splits['train']:,} train,
-                    {splits['valid']:,} valid, {splits['test_phone']:,} phone test, {splits['test_kaggle']:,} Kaggle test).
-                </p>
-                <ul style="font-size:0.87rem;color:#cbd5e1;line-height:1.6;">
-                    <li><b>Excluded Non-Fiber Archives:</b> <code>3_wool_grades.zip</code> (audited at 94.9% whole-sheep/animal images rather than fabric weaves) and <code>2_wool_species.zip</code> (live sheep breeds) were deliberately excluded to prevent animal-background shortcuts.</li>
-                    <li><b>OOD Stress Classes Held Out:</b> TextileClass-7 classes without clean 4-class alignment (<i>Denim</i>, <i>Silk</i>, <i>Viscose</i>, <i>Cotton Mixed</i>) were isolated as an Out-of-Distribution rejection benchmark.</li>
-                    <li><b>Leakage Prevention:</b> {dedup['exact_md5_duplicates_removed_count']} exact MD5 duplicate, {dedup['kaggle_near_dup_pairs_merged']} near-dup pairs, and {dedup['cross_split_near_dup_groups_dropped_count']} cross-split near-duplicate groups were purged via 64-bit dHash + 64×64 MAE before splitting.</li>
-                </ul>
-            </div>
-            """,
-            unsafe_allow_html=True,
+    with st.expander("Evaluation Plots, Confusion Matrices & Leakage Audit", expanded=False):
+        dedup = audit["deduplication"]
+        st.caption(
+            f"Dataset audit: {audit['total_images']:,} unique MD5 images across {audit['unique_group_count']:,} "
+            f"leakage-free groups ({dedup['exact_md5_duplicates_removed_count']} exact MD5 dups, "
+            f"{dedup['kaggle_near_dup_pairs_merged']} near-dup pairs, and "
+            f"{dedup['cross_split_near_dup_groups_dropped_count']} cross-split near-dup groups purged)."
         )
-
-        st.markdown(
-            """
-            <div class="glass-card">
-                <h4 style="margin-top:0;color:#10b981;">2. Why Wool Micron Grading Is Phase 2</h4>
-                <p style="font-size:0.9rem;color:#cbd5e1;line-height:1.6;">
-                    True wool micron grading (e.g. Ultrafine Merino &lt;17.5 µm vs. Coarse Rug Wool &gt;30 µm)
-                    requires measuring individual fiber shaft diameters in micrometers.
-                    Uncalibrated smartphone RGB photos lack a known pixel-to-micron scale bar and suffer
-                    from lens magnification variance. Phase 2 will pair a calibrated clip-on optical microscope
-                    with OFDA/Laserscan ground-truth micron labels.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    with c2:
-        st.markdown(
-            """
-            <div class="glass-card">
-                <h4 style="margin-top:0;color:#eab308;">3. Step-by-Step Live Macro-Lens Capture Guide</h4>
-                <ol style="font-size:0.9rem;color:#cbd5e1;line-height:1.75;padding-left:1.2rem;">
-                    <li><b>Fill the Center Square:</b> Remember our serving transform applies <code>SquareCenterCrop</code> first — keep the fabric texture centered and filling &gt;80% of the frame.</li>
-                    <li><b>Hold 5–10 cm Away (Macro Focus):</b> Tap the phone screen to lock sharp focus on individual yarns, twist, and surface fuzz rather than distant garment folds.</li>
-                    <li><b>Use Diffuse Neutral Lighting:</b> Avoid direct camera flash (specular glare mimics synthetic sheen on cotton or wool). Natural window light or soft desk lamp works best.</li>
-                    <li><b>Flatten &amp; Avoid Seams/Logos:</b> Lay the cloth flat on a neutral surface; keep tags, zippers, buttons, and borders out of frame.</li>
-                    <li><b>Respect the 0.70 Gate:</b> If lighting is dim, blurry, or the fabric is a shiny blend (Silk/Viscose/Denim), the model is designed to return <b>Not Sure / Low Confidence</b> instead of guessing blindly.</li>
-                </ol>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        src_rows = [{"Source Dataset": k, "Images": v} for k, v in sources.items()]
-        st.markdown("#### Integrated Data Sources")
-        st.dataframe(src_rows, width="stretch", hide_index=True)
+        fig_specs = [
+            ("model_comparison_cv_and_test.png", "5-Fold CV & Held-Out Test Comparison"),
+            ("learning_curves.png", "Loss & Accuracy Learning Curves (ViT-B/16 vs EfficientNet-B0)"),
+            ("confusion_matrix_phone.png", "Phone-Test Confusion Matrix (n=178)"),
+            ("confusion_matrix_kaggle.png", "Kaggle-Test Confusion Matrix (n=131)"),
+            ("per_class_precision_recall.png", "Per-Class Precision, Recall & F1 Breakdown"),
+        ]
+        fig_cols = st.columns(2)
+        for idx, (fname, caption) in enumerate(fig_specs):
+            fpath = FIGURES_DIR / fname
+            if fpath.exists():
+                with fig_cols[idx % 2]:
+                    st.image(str(fpath), caption=caption, width="stretch")
 
 
 def main() -> None:
-    """Render the FiberVision AI multi-tab examiner dashboard."""
-    _inject_custom_css()
+    """Render the FiberVision AI studio interface."""
+    _inject_studio_css()
     reports = get_cached_reports()
-    use_fastapi, api_url = _render_sidebar(reports)
+    summary = get_feedback_summary()
 
-    st.markdown(
-        """
-        <div class="hero-header">
-            <div class="hero-eyebrow">FiberVision AI · ViT-B/16 + EfficientNet-B0 · Grad-CAM Lab</div>
-            <h1 class="hero-title">Textile Fiber Classification &amp; Wool Authenticity Inspector</h1>
-            <p class="hero-sub">
-                Leakage-audited 4-class classification (Cotton, Jute, Synthetic, Wool) with 0.70 uncertainty gating and live spatial explainability.
-            </p>
+    _render_html(
+        f"""
+        <div class="studio-topbar">
+            <div>
+                <h1 class="studio-brand">FiberVision AI</h1>
+                <p class="studio-sub">4-Class Textile Fiber Classification &amp; Grad-CAM Studio</p>
+            </div>
+            <div class="studio-meta-group">
+                <span class="meta-pill">ViT-B/16 Primary</span>
+                <span class="meta-pill">Gate {DEFAULT_CONFIDENCE_THRESHOLD:.2f}</span>
+                <span class="meta-pill">Feedback Logged: {summary['total_count']}</span>
+            </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
-    tab1, tab2, tab3 = st.tabs(
-        [
-            "🔍 Live Fiber Inspector",
-            "📊 Model Performance & Proof",
-            "🧭 Scope, Dataset Audit & Live Macro Guide",
-        ]
+    tab_inspector, tab_proof = st.tabs(
+        ["🔬 Inspector", "📊 Model Proof & Feedback Queue"]
     )
 
-    with tab1:
-        _render_inspector_tab(reports=reports, use_fastapi=use_fastapi, api_url=api_url)
-    with tab2:
-        _render_performance_tab(reports=reports)
-    with tab3:
-        _render_scope_guide_tab(reports=reports)
+    with tab_inspector:
+        use_fastapi, api_url = _render_inspector_tab(reports=reports)
+    with tab_proof:
+        _render_proof_and_queue_tab(reports=reports, use_fastapi=use_fastapi, api_url=api_url)
 
 
 if __name__ == "__main__":

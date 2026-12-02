@@ -17,11 +17,11 @@ DEMO_EXAMPLES_DIR = PROJECT_ROOT / "demo_samples" / "test_set_examples"
 FIGURES_DIR = REPORTS_DIR / "figures"
 
 FIBER_COLORS: dict[str, str] = {
-    "cotton": "#38bdf8",
-    "jute": "#eab308",
-    "synthetic": "#a855f7",
-    "wool": "#10b981",
-    "uncertain": "#f59e0b",
+    "cotton": "#0284c7",
+    "jute": "#b45309",
+    "synthetic": "#7c3aed",
+    "wool": "#059669",
+    "uncertain": "#d97706",
 }
 
 FIBER_DISPLAY: dict[str, str] = {
@@ -29,6 +29,61 @@ FIBER_DISPLAY: dict[str, str] = {
     "jute": "Jute",
     "synthetic": "Synthetic",
     "wool": "Wool",
+}
+
+FIBER_PROFILES: dict[str, dict[str, str]] = {
+    "cotton": {
+        "title": "Cotton — Natural Cellulose Seed Fiber",
+        "origin": "Botanical cellulose harvested from Gossypium seed bolls.",
+        "visual_cues": (
+            "Matte, breathable yarns with soft uneven twist, crisp plain/twill weave intersections, "
+            "and minimal specular glare compared to polymer filaments."
+        ),
+        "gradcam_base": (
+            "Warm Grad-CAM regions focus on spun yarn intersections and matte cellulose fiber twist "
+            "where cotton's characteristic soft surface roughness appears."
+        ),
+        "common_uses": "Apparel shirting, breathable knitwear, medical gauze, bed linens, canvas.",
+    },
+    "jute": {
+        "title": "Jute — Coarse Lignocellulosic Bast Fiber",
+        "origin": "Plant stem (bast) fiber extracted from Corchorus stalks.",
+        "visual_cues": (
+            "Thick, golden-tan to earthy-brown fiber bundles with natural slubs, high surface "
+            "irregularity, woody rigidity, and wide open weave spacing."
+        ),
+        "gradcam_base": (
+            "Warm Grad-CAM highlights lock onto thick bast fiber bundles, coarse warp/weft "
+            "crossings, and protruding woody fibrils."
+        ),
+        "common_uses": "Hessian/burlap sacks, geotextiles, rugs, twine, eco-packaging.",
+    },
+    "synthetic": {
+        "title": "Synthetic — Engineered Polymer Filament Fiber",
+        "origin": "Extruded petrochemical or regenerated polymers (e.g., polyester, nylon, acrylic).",
+        "visual_cues": (
+            "Highly uniform yarn diameter, smooth continuous filaments, crisp geometric knit/weave "
+            "regularity, and directional specular sheen under lighting."
+        ),
+        "gradcam_base": (
+            "Warm Grad-CAM regions trace uniform filament strands and micro-specular highlights "
+            "characteristic of melt-spun synthetic yarns."
+        ),
+        "common_uses": "Activewear, outerwear shells, technical upholstery, durable blends.",
+    },
+    "wool": {
+        "title": "Wool — Natural Keratin Protein Fiber",
+        "origin": "Animal fleece fiber composed of overlapping keratin cuticles (primarily sheep).",
+        "visual_cues": (
+            "Three-dimensional crimp, springy yarn loft, soft fuzzy surface halo, and irregular "
+            "organic fiber entanglement that traps air pockets."
+        ),
+        "gradcam_base": (
+            "Warm Grad-CAM attention targets crimped yarn loft, overlapping fiber halos, and "
+            "knitted/felted wool texture clusters."
+        ),
+        "common_uses": "Knitwear, tailored suiting, thermal insulation, blankets, felt.",
+    },
 }
 
 EXAMINER_QUESTIONS: dict[str, str] = {
@@ -210,6 +265,136 @@ def call_fastapi_predict(
     )
     resp.raise_for_status()
     return normalize_api_prediction(resp.json())
+
+
+def call_fastapi_feedback(
+    api_url: str,
+    image_bytes: bytes,
+    filename: str,
+    model_used: str,
+    predicted_class: str,
+    raw_top_class: str,
+    confidence: float,
+    is_uncertain: bool,
+    true_label: str,
+    user_note: str = "",
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    """Submit active-learning feedback to FastAPI POST /feedback."""
+    base = api_url.rstrip("/")
+    resp = httpx.post(
+        f"{base}/feedback",
+        files={"file": (filename, image_bytes, "image/jpeg")},
+        data={
+            "model_used": model_used,
+            "predicted_class": predicted_class,
+            "raw_top_class": raw_top_class,
+            "confidence": str(confidence),
+            "is_uncertain": str(is_uncertain).lower(),
+            "true_label": true_label,
+            "user_note": user_note,
+        },
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
+def call_fastapi_feedback_summary(api_url: str, timeout: float = 5.0) -> dict[str, Any] | None:
+    """Fetch active-learning queue summary from FastAPI GET /feedback/summary."""
+    base = api_url.rstrip("/")
+    try:
+        resp = httpx.get(f"{base}/feedback/summary", timeout=timeout)
+        if resp.status_code == 200:
+            return resp.json()
+    except (httpx.HTTPError, ValueError):
+        return None
+    return None
+
+
+def build_fiber_description(prediction: dict[str, Any]) -> dict[str, str]:
+    """Build a crisp, domain-grounded explanation card for the current detection."""
+    conf_pct = prediction["confidence"] * 100.0
+    thresh_pct = prediction["threshold"] * 100.0
+    raw_cls = prediction["raw_top_class"]
+    raw_disp = FIBER_DISPLAY.get(raw_cls, raw_cls.title())
+
+    if prediction["is_uncertain"]:
+        sorted_probs = sorted(
+            prediction["probabilities"].items(), key=lambda x: x[1], reverse=True
+        )
+        top_two = ", ".join(
+            f"{FIBER_DISPLAY.get(k, k)} ({v * 100:.1f}%)" for k, v in sorted_probs[:2]
+        )
+        return {
+            "title": "Low Confidence — Safety Gate Triggered",
+            "origin": (
+                "Closed-set classifier trained strictly on pure Cotton, Jute, Synthetic, and Wool weaves."
+            ),
+            "visual_cues": (
+                f"Top competing candidates were {top_two}. Ambiguous sheen, motion blur, mixed blends, "
+                "or out-of-distribution weaves (such as Denim, Silk, or Viscose) split probability mass."
+            ),
+            "gradcam_explanation": (
+                "The Grad-CAM overlay highlights the patches contributing most to the leading candidate "
+                f"({raw_disp}), though overall evidence fell short of the {thresh_pct:.0f}% safety threshold."
+            ),
+            "confidence_interpretation": (
+                f"Peak softmax ({conf_pct:.1f}%) is below the active {prediction['threshold']:.2f} gate, "
+                "so the system deliberately withholds a label instead of forcing a risky guess."
+            ),
+            "common_uses": (
+                "Retake a sharp macro photo in diffuse neutral light, or log the true fiber below if it belongs to one of the 4 core classes."
+            ),
+        }
+
+    profile = FIBER_PROFILES.get(raw_cls, FIBER_PROFILES["cotton"])
+    margin_note = (
+        f"High-certainty match ({conf_pct:.1f}% vs. {thresh_pct:.0f}% gate)."
+        if conf_pct >= 88.0
+        else f"Cleared the {thresh_pct:.0f}% confidence gate at {conf_pct:.1f}%."
+    )
+    return {
+        "title": profile["title"],
+        "origin": profile["origin"],
+        "visual_cues": profile["visual_cues"],
+        "gradcam_explanation": profile["gradcam_base"],
+        "confidence_interpretation": margin_note,
+        "common_uses": profile["common_uses"],
+    }
+
+
+def build_feedback_dataframe(summary: dict[str, Any]) -> pd.DataFrame:
+    """Format recent active-learning feedback entries as a clean display DataFrame."""
+    records = summary.get("recent_records", [])
+    if not records:
+        return pd.DataFrame(
+            columns=[
+                "Time (UTC)",
+                "Predicted",
+                "True Fiber",
+                "Outcome",
+                "Confidence",
+                "Model",
+                "Note",
+                "Retrain Status",
+            ]
+        )
+    rows = []
+    for rec in records:
+        rows.append(
+            {
+                "Time (UTC)": str(rec["timestamp_utc"])[:19].replace("T", " "),
+                "Predicted": rec["predicted_class"],
+                "True Fiber": FIBER_DISPLAY.get(rec["true_label"], rec["true_label"]),
+                "Outcome": "Confirmed" if rec["is_correct"] else "Corrected",
+                "Confidence": f"{float(rec['confidence']) * 100:.1f}%",
+                "Model": rec["model_used"],
+                "Note": rec.get("user_note") or "—",
+                "Retrain Status": rec.get("retrain_status", "pending"),
+            }
+        )
+    return pd.DataFrame(rows)
 
 
 def build_cv_dataframe(cv_summary: dict[str, Any]) -> pd.DataFrame:
