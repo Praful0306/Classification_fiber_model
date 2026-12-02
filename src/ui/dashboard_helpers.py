@@ -278,7 +278,8 @@ def call_fastapi_feedback(
     is_uncertain: bool,
     true_label: str,
     user_note: str = "",
-    timeout: float = 15.0,
+    auto_retrain: bool = False,
+    timeout: float = 60.0,
 ) -> dict[str, Any]:
     """Submit active-learning feedback to FastAPI POST /feedback."""
     base = api_url.rstrip("/")
@@ -293,6 +294,7 @@ def call_fastapi_feedback(
             "is_uncertain": str(is_uncertain).lower(),
             "true_label": true_label,
             "user_note": user_note,
+            "auto_retrain": str(auto_retrain).lower(),
         },
         timeout=timeout,
     )
@@ -310,6 +312,46 @@ def call_fastapi_feedback_summary(api_url: str, timeout: float = 5.0) -> dict[st
     except (httpx.HTTPError, ValueError):
         return None
     return None
+
+
+def call_fastapi_retrain(api_url: str, timeout: float = 60.0) -> dict[str, Any]:
+    """Trigger active-learning model retraining via FastAPI POST /feedback/retrain."""
+    base = api_url.rstrip("/")
+    resp = httpx.post(f"{base}/feedback/retrain", timeout=timeout)
+    resp.raise_for_status()
+    return resp.json()
+
+
+def format_retrain_summary(res: dict[str, Any]) -> str:
+    """Format a human-readable message summarizing an auto-retrain execution."""
+    status = res.get("status", "noop")
+    if status == "trained":
+        ph_after = res.get("phone_acc_after")
+        ph_str = f" · Held-Out Phone Test: **{ph_after * 100:.2f}%**" if ph_after is not None else ""
+        fb_before = res.get("feedback_acc_before")
+        fb_after = res.get("feedback_acc_after")
+        fb_str = (
+            f" · Feedback Acc: {fb_before * 100:.0f}% → **{fb_after * 100:.0f}%**"
+            if fb_before is not None and fb_after is not None
+            else ""
+        )
+        return (
+            f"Auto-trained Primary ViT-B/16 on **{res.get('trained_count', 0)}** feedback sample(s) "
+            f"in **{res.get('duration_seconds', 0.0):.2f}s** ({res.get('mode', 'cpu')}){fb_str}{ph_str}. "
+            "Updated model is active now."
+        )
+    if status == "rejected":
+        return (
+            f"Retrain candidate on {res.get('trained_count', 0)} sample(s) did not pass the "
+            "held-out regression gate; existing weights were preserved safely."
+        )
+    reason = res.get("reason", "no_pending_feedback")
+    if reason == "only_heldout_test_samples_queued":
+        return (
+            "Held-out Quick Test-Set images were skipped from training weights to prevent test leakage. "
+            "Upload your own new fabric photos to retrain!"
+        )
+    return "No pending user-uploaded samples needed retraining."
 
 
 def build_fiber_description(prediction: dict[str, Any]) -> dict[str, str]:

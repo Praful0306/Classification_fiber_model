@@ -329,3 +329,35 @@ def export_retrain_batch(feedback_dir: Path | None = None) -> dict[str, Any]:
         "exported_count": len(out_df),
         "class_counts": class_counts,
     }
+
+
+def read_feedback_dataframe(feedback_dir: Path | None = None) -> pd.DataFrame:
+    """Thread-safely read feedback_log.csv using the standard schema."""
+    base_dir = resolve_feedback_dir(feedback_dir)
+    log_path = base_dir / "feedback_log.csv"
+    with _FEEDBACK_LOCK:
+        return _read_feedback_df(log_path)
+
+
+def mark_feedback_status(
+    feedback_ids: list[str],
+    status: str,
+    feedback_dir: Path | None = None,
+) -> int:
+    """Thread-safely update retrain_status for a batch of feedback_ids."""
+    if not feedback_ids:
+        return 0
+    base_dir = resolve_feedback_dir(feedback_dir)
+    log_path = base_dir / "feedback_log.csv"
+    target_ids = {str(fid) for fid in feedback_ids}
+    updated = 0
+    with _FEEDBACK_LOCK:
+        df = _read_feedback_df(log_path)
+        if df.empty:
+            return 0
+        mask = df["feedback_id"].isin(target_ids)
+        updated = int(mask.sum())
+        if updated > 0:
+            df.loc[mask, "retrain_status"] = str(status)
+            df.to_csv(log_path, index=False)
+    return updated

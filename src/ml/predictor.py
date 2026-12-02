@@ -151,6 +151,19 @@ class FiberPredictor:
             )
         return self.explainers[model_key]
 
+    def update_primary_head_state(self, head_state_dict: dict[str, torch.Tensor]) -> None:
+        """Hot-swap Primary ViT-B/16 MLP head weights in memory after active-learning retraining."""
+        if "primary" not in self.models:
+            return
+        model = self.models["primary"]
+        cleaned = {
+            k.removeprefix("head."): v.to(self.device)
+            for k, v in head_state_dict.items()
+        }
+        model.head.load_state_dict(cleaned, strict=True)
+        model.eval()
+        self.explainers.pop("primary", None)
+
     @torch.no_grad()
     def predict_proba_tensor(
         self,

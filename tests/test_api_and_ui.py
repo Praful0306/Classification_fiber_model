@@ -13,7 +13,8 @@ from PIL import Image
 from streamlit.testing.v1 import AppTest
 
 import src.api.app as api_app
-from src.ml.common import CLASSES, DEFAULT_IMAGE_SIZE, PROJECT_ROOT
+from src.ml.auto_retrain import auto_retrain_from_feedback
+from src.ml.common import CLASSES, DEFAULT_IMAGE_SIZE, MODELS_DIR, PROJECT_ROOT
 from src.ml.feedback_store import (
     FEEDBACK_COLUMNS,
     RETRAIN_COLUMNS,
@@ -21,6 +22,7 @@ from src.ml.feedback_store import (
     get_feedback_summary,
     save_feedback,
 )
+from src.ml.predictor import FiberPredictor
 from src.ui.dashboard_helpers import (
     EXAMINER_QUESTIONS,
     answer_examiner_question,
@@ -407,3 +409,78 @@ def test_streamlit_inspector_empty_bottom_process_and_feedback(
     assert "Help the AI learn daily" not in reset_md
     assert "Fiber Description" not in reset_md
     assert all(b.key != "feedback_yes_btn" for b in at.button)
+
+
+def test_auto_retrain_replay_and_heldout_leak_guard(tmp_path: Path) -> None:
+    import shutil
+
+    from PIL import ImageEnhance
+
+    tmp_models = tmp_path / "models"
+    tmp_models.mkdir()
+    for fname in ("class_map.json", "preprocess_config.json", "model_registry.json", "primary_vit_b16_head.pt"):
+        shutil.copy2(MODELS_DIR / fname, tmp_models / fname)
+
+    pred = FiberPredictor(models_dir=tmp_models, device="cpu")
+    fb_dir = tmp_path / "feedback"
+
+    # 1) Held-out test image must be skipped from training weights to prevent test leakage
+    heldout_bytes = (DEMO_DIR / "cotton_test_phone_01.jpg").read_bytes()
+    save_feedback(
+        image_bytes_or_pil=heldout_bytes,
+        model_used="primary",
+        predicted_class="synthetic",
+        raw_top_class="synthetic",
+        confidence=0.80,
+        is_uncertain=False,
+        true_label="cotton",
+        feedback_dir=fb_dir,
+    )
+
+    # 2) Brand-new user photo (modified copy not in manifest.csv) must retrain cleanly
+    with Image.open(DEMO_DIR / "cotton_test_phone_02.jpg") as im:
+        new_im = ImageEnhance.Brightness(im.convert("RGB")).enhance(1.03)
+        buf = io.BytesIO()
+        new_im.save(buf, format="JPEG", quality=92)
+        novel_bytes = buf.getvalue()
+
+    save_feedback(
+        image_bytes_or_pil=novel_bytes,
+        model_used="primary",
+        predicted_class="synthetic",
+        raw_top_class="synthetic",
+        confidence=0.72,
+        is_uncertain=False,
+        true_label="cotton",
+        feedback_dir=fb_dir,
+    )
+
+    res = auto_retrain_from_feedback(
+        predictor=pred,
+        feedback_dir=fb_dir,
+        models_dir=tmp_models,
+        epochs=4,
+    )
+    assert res["skipped_test_leak_count"] == 1
+    assert res["trained_count"] == 1
+    assert res["status"] == "trained"
+    assert res["accepted"] is True
+    assert res["mode"] == "full_replay"
+    assert res["phone_acc_after"] >= res["phone_acc_before"] - 0.006
+
+    summary = get_feedback_summary(feedback_dir=fb_dir)
+    assert summary["ready_for_retrain"] == 0
+    statuses = {r["retrain_status"] for r in summary["recent_records"]}
+    assert statuses == {"trained", "skipped_test_leak"}
+
+
+def test_fastapi_feedback_retrain_endpoint(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fb_dir = tmp_path / "api_retrain_fb"
+    monkeypatch.setattr(api_app, "FEEDBACK_DIR", fb_dir)
+
+    resp_empty = client.post("/feedback/retrain")
+    assert resp_empty.status_code == 200
+    assert resp_empty.json()["status"] == "noop"
+    assert resp_empty.json()["trained_count"] == 0

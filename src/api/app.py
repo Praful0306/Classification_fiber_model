@@ -20,6 +20,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.ml.auto_retrain import auto_retrain_from_feedback
 from src.ml.common import (
     CLASSES,
     DEFAULT_CONFIDENCE_THRESHOLD,
@@ -108,6 +109,22 @@ class HealthResponse(BaseModel):
     device: str
 
 
+class RetrainResponse(BaseModel):
+    """Strict POST /feedback/retrain JSON response schema."""
+
+    status: str
+    reason: str | None = None
+    mode: str | None = None
+    trained_count: int = 0
+    skipped_test_leak_count: int = 0
+    feedback_acc_before: float | None = None
+    feedback_acc_after: float | None = None
+    phone_acc_before: float | None = None
+    phone_acc_after: float | None = None
+    accepted: bool = False
+    duration_seconds: float = 0.0
+
+
 class FeedbackSaveResponse(BaseModel):
     """Strict POST /feedback JSON response schema."""
 
@@ -118,6 +135,7 @@ class FeedbackSaveResponse(BaseModel):
     true_label: FiberLabel
     total_feedback_count: int
     saved_image_path: str
+    retrain: RetrainResponse | None = None
 
 
 class FeedbackRecord(BaseModel):
@@ -407,8 +425,9 @@ async def submit_feedback(
     is_uncertain: Annotated[bool, Form(...)],
     true_label: Annotated[str, Form(...)],
     user_note: Annotated[str, Form()] = "",
+    auto_retrain: Annotated[bool, Form()] = False,
 ) -> FeedbackSaveResponse:
-    """Save an active-learning confirmation or label correction for retraining."""
+    """Save an active-learning confirmation or label correction, optionally triggering retrain."""
     true_label_norm = true_label.strip().lower()
     if true_label_norm not in CLASSES:
         raise HTTPException(
@@ -434,7 +453,26 @@ async def submit_feedback(
         user_note=user_note,
         feedback_dir=FEEDBACK_DIR,
     )
-    return FeedbackSaveResponse(**saved)
+    retrain_info: RetrainResponse | None = None
+    if auto_retrain and not saved["is_correct"]:
+        res = auto_retrain_from_feedback(
+            predictor=get_predictor(),
+            feedback_dir=FEEDBACK_DIR,
+            models_dir=MODELS_DIR,
+        )
+        retrain_info = RetrainResponse(**res)
+    return FeedbackSaveResponse(**saved, retrain=retrain_info)
+
+
+@app.post("/feedback/retrain", response_model=RetrainResponse)
+def retrain_feedback_model() -> RetrainResponse:
+    """Trigger immediate regression-gated CPU retraining on all pending feedback samples."""
+    res = auto_retrain_from_feedback(
+        predictor=get_predictor(),
+        feedback_dir=FEEDBACK_DIR,
+        models_dir=MODELS_DIR,
+    )
+    return RetrainResponse(**res)
 
 
 @app.get("/feedback/summary", response_model=FeedbackSummaryResponse)

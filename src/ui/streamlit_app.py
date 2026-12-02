@@ -18,6 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.ml.auto_retrain import auto_retrain_from_feedback
 from src.ml.common import CLASSES, DEFAULT_CONFIDENCE_THRESHOLD, MODELS_DIR
 from src.ml.feedback_store import (
     export_retrain_batch,
@@ -39,6 +40,8 @@ from src.ui.dashboard_helpers import (
     call_fastapi_feedback_summary,
     call_fastapi_health,
     call_fastapi_predict,
+    call_fastapi_retrain,
+    format_retrain_summary,
     load_demo_catalog,
     load_reports,
     normalize_local_prediction,
@@ -83,29 +86,32 @@ def _inject_studio_css() -> None:
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
 
         :root {
-            --bg-canvas: #f8fafc;
-            --surface: #ffffff;
-            --surface-muted: #f1f5f9;
-            --border-hairline: #e2e8f0;
-            --border-strong: #cbd5e1;
-            --text-ink: #0f172a;
-            --text-secondary: #475569;
-            --text-muted: #64748b;
-            --brand-primary: #0f172a;
-            --accent-blue: #0284c7;
-            --accent-emerald: #059669;
-            --accent-amber: #d97706;
+            --bg-canvas: #060913;
+            --surface: #0d1424;
+            --surface-muted: #141e33;
+            --border-hairline: #1e293b;
+            --border-strong: #334155;
+            --text-ink: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --brand-primary: #38bdf8;
+            --accent-blue: #38bdf8;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
         }
 
         html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: var(--bg-canvas);
+            background:
+                radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.12), transparent 34%),
+                radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.12), transparent 34%),
+                linear-gradient(165deg, #04070f 0%, #070b17 55%, #0b1120 100%) !important;
             color: var(--text-ink);
         }
 
         [data-testid="stHeader"] {
-            background: rgba(248, 250, 252, 0.85);
-            backdrop-filter: blur(8px);
+            background: rgba(6, 9, 19, 0.85);
+            backdrop-filter: blur(10px);
         }
 
         [data-testid="stSidebar"], [data-testid="collapsedControl"] {
@@ -124,19 +130,19 @@ def _inject_studio_css() -> None:
             align-items: center;
             flex-wrap: wrap;
             gap: 1rem;
-            background: var(--surface);
-            border: 1px solid var(--border-hairline);
-            border-radius: 14px;
-            padding: 1.1rem 1.5rem;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(20, 30, 56, 0.88));
+            border: 1px solid rgba(56, 189, 248, 0.24);
+            border-radius: 16px;
+            padding: 1.15rem 1.5rem;
             margin-bottom: 1.15rem;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
         }
 
         .studio-brand {
-            font-size: 1.35rem;
+            font-size: 1.42rem;
             font-weight: 800;
             letter-spacing: -0.025em;
-            color: var(--text-ink);
+            color: #f8fafc;
             margin: 0;
             line-height: 1.2;
         }
@@ -158,42 +164,42 @@ def _inject_studio_css() -> None:
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
-            padding: 0.32rem 0.72rem;
+            padding: 0.32rem 0.78rem;
             border-radius: 999px;
             font-size: 0.76rem;
             font-weight: 600;
             font-family: 'JetBrains Mono', monospace;
-            background: var(--surface-muted);
-            border: 1px solid var(--border-hairline);
-            color: var(--text-secondary);
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--border-strong);
+            color: #e2e8f0;
         }
 
         .studio-card {
-            background: var(--surface);
+            background: rgba(13, 20, 36, 0.94);
             border: 1px solid var(--border-hairline);
-            border-radius: 14px;
+            border-radius: 16px;
             padding: 1.25rem 1.4rem;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
             margin-bottom: 0.9rem;
         }
 
         .studio-card-warn {
-            background: #fffbeb;
-            border: 1px solid #fcd34d;
-            border-radius: 14px;
+            background: rgba(45, 27, 8, 0.85);
+            border: 1px solid rgba(245, 158, 11, 0.55);
+            border-radius: 16px;
             padding: 1.25rem 1.4rem;
-            box-shadow: 0 1px 3px rgba(180, 83, 9, 0.06);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
             margin-bottom: 0.9rem;
         }
 
         .empty-placeholder {
-            background: var(--surface);
-            border: 1.5px dashed var(--border-strong);
-            border-radius: 14px;
-            padding: 3.4rem 1.8rem;
+            background: rgba(13, 20, 36, 0.75);
+            border: 1.5px dashed #334155;
+            border-radius: 16px;
+            padding: 3.6rem 1.8rem;
             text-align: center;
-            color: var(--text-muted);
-            font-size: 0.94rem;
+            color: #94a3b8;
+            font-size: 0.95rem;
             line-height: 1.6;
         }
 
@@ -319,33 +325,44 @@ def _inject_studio_css() -> None:
         }
 
         .stTabs [aria-selected="true"] {
-            background: var(--text-ink) !important;
+            background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
             color: #ffffff !important;
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
         }
 
         div[data-testid="stFileUploader"] section {
-            background: var(--surface);
-            border: 1.5px dashed var(--border-strong);
+            background: rgba(15, 23, 42, 0.85);
+            border: 1.5px dashed #38bdf8;
             border-radius: 12px;
         }
 
         button[kind="primary"] {
-            background-color: #0f172a !important;
-            border-color: #0f172a !important;
+            background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%) !important;
+            border: 1px solid rgba(56, 189, 248, 0.5) !important;
             color: #ffffff !important;
-            font-weight: 600 !important;
-            border-radius: 10px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.02em;
+            border-radius: 12px !important;
+            box-shadow: 0 6px 20px rgba(14, 165, 233, 0.32) !important;
+            transition: transform 0.15s ease, box-shadow 0.15s ease !important;
         }
 
         button[kind="primary"]:hover {
-            background-color: #1e293b !important;
-            border-color: #1e293b !important;
+            transform: translateY(-1px) !important;
+            box-shadow: 0 10px 26px rgba(99, 102, 241, 0.45) !important;
         }
 
         button[kind="secondary"] {
-            border-radius: 10px !important;
-            border-color: var(--border-strong) !important;
+            background: #141e33 !important;
+            border-radius: 12px !important;
+            border: 1px solid #334155 !important;
+            color: #f8fafc !important;
             font-weight: 600 !important;
+        }
+
+        button[kind="secondary"]:hover {
+            border-color: #38bdf8 !important;
+            color: #38bdf8 !important;
         }
         </style>
         """,
@@ -410,8 +427,9 @@ def _submit_feedback_safe(
     user_note: str,
     use_fastapi: bool,
     api_url: str,
+    auto_retrain: bool = True,
 ) -> dict[str, Any]:
-    """Save active-learning feedback via FastAPI (if enabled) or local store."""
+    """Save active-learning feedback and trigger automatic self-training on corrections."""
     if use_fastapi:
         try:
             return call_fastapi_feedback(
@@ -425,11 +443,12 @@ def _submit_feedback_safe(
                 is_uncertain=result["is_uncertain"],
                 true_label=true_label,
                 user_note=user_note,
+                auto_retrain=auto_retrain,
             )
         except (httpx.HTTPError, ValueError):
             pass
 
-    return save_feedback(
+    saved = save_feedback(
         image_bytes_or_pil=image_bytes,
         model_used=result["model_used"],
         predicted_class=result["predicted_class"],
@@ -439,6 +458,9 @@ def _submit_feedback_safe(
         true_label=true_label,
         user_note=user_note,
     )
+    if auto_retrain and not saved["is_correct"]:
+        saved["retrain"] = auto_retrain_from_feedback(predictor=get_cached_predictor())
+    return saved
 
 
 def _resolve_active_input(
@@ -569,19 +591,19 @@ def _render_detection_summary(res: dict[str, Any], true_label: str | None = None
         <div class="{card_cls}">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;">
                 <div>
-                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-bottom:0.4rem;">
+                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#94a3b8;margin-bottom:0.4rem;">
                         Predicted Fiber ({html.escape(res['model_used'].title())})
                     </div>
-                    <span class="fiber-badge" style="color:{color};background:{color}12;">
+                    <span class="fiber-badge" style="color:{color};background:{color}1a;">
                         {"⚠️ " if is_uncertain else ""}{html.escape(label_text)}
                     </span>
                 </div>
                 <div style="text-align:right;">
-                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;">Confidence</div>
+                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#94a3b8;">Confidence</div>
                     <div style="font-family:'JetBrains Mono',monospace;font-size:1.75rem;font-weight:800;color:{color};line-height:1.15;">{conf_pct:.1f}%</div>
                 </div>
             </div>
-            <div style="font-size:0.84rem;color:#475569;margin:0.65rem 0 0.7rem 0;">{gate_note}</div>
+            <div style="font-size:0.84rem;color:#cbd5e1;margin:0.65rem 0 0.7rem 0;">{gate_note}</div>
             <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
                 <span class="meta-pill" style="color:{wool_color};border-color:{wool_color}55;background:{wool_color}0f;">
                     Wool Gate: {html.escape(wool_bin)} ({wool_info['wool_probability']*100:.1f}%)
@@ -596,7 +618,7 @@ def _render_detection_summary(res: dict[str, Any], true_label: str | None = None
 
     ordered = sorted(CLASSES, key=lambda c: res["probabilities"].get(c, 0.0), reverse=True)
     bars = [
-        '<div class="studio-card"><div style="font-size:0.82rem;font-weight:700;color:#0f172a;margin-bottom:0.75rem;">4-Class Probability Distribution</div>'
+        '<div class="studio-card"><div style="font-size:0.82rem;font-weight:700;color:#f8fafc;margin-bottom:0.75rem;">4-Class Probability Distribution</div>'
     ]
     for cls_name in ordered:
         pct = res["probabilities"].get(cls_name, 0.0) * 100.0
@@ -725,7 +747,7 @@ def _render_inspector_tab(reports: dict[str, Any]) -> tuple[bool, str]:
             _render_html(
                 """
                 <div class="empty-placeholder">
-                    <div style="font-weight:700;color:#0f172a;margin-bottom:0.35rem;">Ready for Inspection</div>
+                    <div style="font-weight:700;color:#f8fafc;margin-bottom:0.35rem;">Ready for Inspection</div>
                     Upload a fabric image or choose a held-out test sample on the left, then click <b>Process</b>.
                 </div>
                 """
@@ -759,10 +781,10 @@ def _render_inspector_tab(reports: dict[str, Any]) -> tuple[bool, str]:
                     f"""
                     <div class="studio-card" style="margin-top:0.5rem;">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
-                            <span style="font-weight:700;font-size:0.86rem;color:#0f172a;">Backup Comparator: EfficientNet-B0</span>
+                            <span style="font-weight:700;font-size:0.86rem;color:#f8fafc;">Backup Comparator: EfficientNet-B0</span>
                             <span class="meta-pill">{agree_txt}</span>
                         </div>
-                        <div style="font-size:0.84rem;color:#475569;">
+                        <div style="font-size:0.84rem;color:#cbd5e1;">
                             Prediction: <b>{html.escape(b['predicted_class'])}</b> ·
                             Confidence: <b>{b['confidence']*100:.1f}%</b> ·
                             Latency: <b>{b['inference_ms']:.0f} ms</b>
@@ -782,7 +804,7 @@ def _render_inspector_tab(reports: dict[str, Any]) -> tuple[bool, str]:
                 f"""
                 <div class="studio-card">
                     <div class="col-heading" style="margin-bottom:0.25rem;">Fiber Description</div>
-                    <div style="font-size:1.1rem;font-weight:800;color:#0f172a;">{html.escape(desc['title'])}</div>
+                    <div style="font-size:1.1rem;font-weight:800;color:#f8fafc;">{html.escape(desc['title'])}</div>
                     <div class="desc-grid">
                         <div class="desc-item">
                             <div class="desc-label">Origin &amp; Material</div>
@@ -811,10 +833,10 @@ def _render_inspector_tab(reports: dict[str, Any]) -> tuple[bool, str]:
                 f"""
                 <div class="studio-card" style="margin-bottom:0.75rem;">
                     <div class="col-heading" style="margin-bottom:0.25rem;">Active-Learning Feedback Loop</div>
-                    <div style="font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:0.25rem;">
+                    <div style="font-size:1.05rem;font-weight:700;color:#f8fafc;margin-bottom:0.25rem;">
                         Help the AI learn daily — was this detection accurate?
                     </div>
-                    <div style="font-size:0.82rem;color:#64748b;">
+                    <div style="font-size:0.82rem;color:#94a3b8;">
                         Logged so far: <b>{summary['total_count']}</b> samples
                         ({summary['confirmed_correct']} confirmed · {summary['corrected_mistakes']} corrected ·
                         {summary['ready_for_retrain']} queued for retraining)
@@ -892,10 +914,13 @@ def _render_inspector_tab(reports: dict[str, Any]) -> tuple[bool, str]:
             receipt = st.session_state.get("feedback_receipt")
             if receipt:
                 label_disp = FIBER_DISPLAY.get(receipt["true_label"], receipt["true_label"])
-                st.success(
+                msg = (
                     f"Saved to active-learning queue (`{receipt['feedback_id']}`) as **{label_disp}**. "
                     f"Total logged: **{receipt['total_feedback_count']}**."
                 )
+                if receipt.get("retrain"):
+                    msg += "\n\n" + format_retrain_summary(receipt["retrain"])
+                st.success(msg)
 
     return use_fastapi, api_url
 
@@ -928,17 +953,31 @@ def _render_proof_and_queue_tab(
                 """
             )
 
-    dist_col, exp_col = st.columns([2.2, 1.0], gap="medium")
+    dist_col, retrain_col, exp_col = st.columns([1.8, 1.0, 1.0], gap="medium")
     with dist_col:
         counts_line = " · ".join(
             f"**{FIBER_DISPLAY[c]}**: {summary['per_true_label'].get(c, 0)}" for c in CLASSES
         )
         st.markdown(f"Class distribution in feedback log: {counts_line}")
+    with retrain_col:
+        if st.button("🔄 Retrain on Feedback Now", key="retrain_now_btn", width="stretch"):
+            with st.spinner("Running regression-gated CPU training on pending feedback..."):
+                if use_fastapi:
+                    try:
+                        rt = call_fastapi_retrain(api_url)
+                    except (httpx.HTTPError, ValueError):
+                        rt = auto_retrain_from_feedback(predictor=get_cached_predictor())
+                else:
+                    rt = auto_retrain_from_feedback(predictor=get_cached_predictor())
+                st.session_state["manual_retrain_info"] = rt
+                st.rerun()
     with exp_col:
         if st.button("Export Retrain Batch CSV", key="export_retrain_btn", width="stretch"):
             batch = export_retrain_batch()
             st.session_state["retrain_export_info"] = batch
 
+    if st.session_state.get("manual_retrain_info"):
+        st.info(format_retrain_summary(st.session_state["manual_retrain_info"]))
     if st.session_state.get("retrain_export_info"):
         batch = st.session_state["retrain_export_info"]
         st.success(
@@ -1041,9 +1080,9 @@ def _render_proof_and_queue_tab(
         )
         fig.update_layout(
             title=title,
-            template="plotly_white",
-            paper_bgcolor="#ffffff",
-            plot_bgcolor="#f8fafc",
+            template="plotly_dark",
+            paper_bgcolor="#0d1424",
+            plot_bgcolor="#060913",
             height=320,
             margin={"l": 30, "r": 20, "t": 45, "b": 30},
             xaxis_title="Epoch",
